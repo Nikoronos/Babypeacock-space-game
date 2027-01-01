@@ -1,7 +1,6 @@
 <!doctype html><html lang=en translate="no"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>BPC SPACE • Flight test</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:42px;height:42px;padding:0;background:#0f172af2;border:2px solid #38bdf8;color:#38bdf8;border-radius:50%;font:900 14px system-ui;box-shadow:0 0 10px #38bdf866} [hidden]{display:none}img{width:24%}
-#audioBtn{position:absolute;right:2%;bottom:max(20px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%;z-index:2}
 main{container-type:inline-size}section{gap:2.6cqw;padding:5cqw;background:linear-gradient(#04091cb0,transparent 40%,#040a1de8 66%,#040817);font-size:3.6cqw}
 section:not([hidden])~button,main:has(section:not([hidden])) #audioBtn{display:none}
 section button,section select{width:100%;font-size:3.8cqw;padding:3.3cqw;border:1px solid #40658690;background:#101f39ea;border-radius:3cqw}
@@ -110,7 +109,7 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 #sample strong{display:block;font-size:8cqw;color:#75fadd}
 #medals{display:flex;justify-content:space-around;background:none;padding:3cqw 0;font-size:5cqw}
 #body p{margin:0;font-size:3.4cqw}
-</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button id=audioBtn aria-label="Toggle sound">🔊</button><section>
+</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
 <div id=stage><button id=prev aria-label="Previous ship">‹</button><img id=hero alt=""><button id=next aria-label="Next ship">›</button></div>
@@ -124,7 +123,7 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 <nav><button id=rank>Top 20</button><button id=rewards>Rewards</button><button id=settings>Settings</button></nav>
 <select id=mode><option>Normal game · Unranked</option><option>Scout • wave test</option><option>Iron Hydra • easy</option><option>Leviathan • hard</option><option>Void Emperor • very hard</option><option>Space and explosion test</option><option>Lava shield test</option></select>
 </div><article hidden><small> BPC SPACE </small><h2 id=title></h2><div id=body></div>
-<div id=opts hidden><label id=languageTitle>Language</label><div id=languages role=group aria-labelledby=languageTitle></div><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=musicSwitch> Menu music</label><br><label><input type=checkbox id=snd checked> Sound effects</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
+<div id=opts hidden><label id=languageTitle>Language</label><div id=languages role=group aria-labelledby=languageTitle></div><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=snd checked> Sound</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
 <button id=close>Main Menu</button></article></section>
 <button id=exit hidden style="position:absolute;top:13%;left:20%;width:60%">Main Menu</button></main>  <div id="gameOver" hidden>
     <div id="mondayChampBox">
@@ -149,14 +148,14 @@ const stars=Array.from({length:130},()=>[Math.random()*390,Math.random()*780,Mat
 let run=false,paused=false,score,time,life,inv,p,objects,shots,red,rings,bursts,boss,gate,spawn,fire,last,trial,msg,until,nextRock,cycle,gem,giftEnd;
 const gunSounds=Object.fromEntries([20,21,22,23].map(i=>[i,['single','multi'].map(m=>files[i].slice(0,-4)+'-'+m)]));
 let audioCtx,master,audible=true;
-const samples={},soundButton=$('#audioBtn');
+const samples={};
 function unlock(){
  try{
  if(!audioCtx){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  audioCtx=new AC();master=audioCtx.createGain();master.connect(audioCtx.destination);master.gain.value=audible?1:0;
  for(const key of ['laser_one','laser','gem','boom','boom_one','boss-explosion',...Object.values(gunSounds).flat()]){
- fetch(key+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(buf=>audioCtx.decodeAudioData(buf)).then(buf=>samples[key]=buf).catch(()=>{soundButton.title=key+'.mp3 could not load';console.warn(soundButton.title)})
+ fetch(key+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(buf=>audioCtx.decodeAudioData(buf)).then(buf=>samples[key]=buf).catch(()=>{console.warn(key+'.mp3 could not load')})
  }}
  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})
  }catch{}
@@ -167,7 +166,6 @@ function sound(key,delay=0){
  src.buffer=samples[key];gain.gain.value=key==='boss-explosion'?.75:key==='gem'?.7:key.startsWith('boom')?.6:.25;
  src.connect(gain);gain.connect(master);src.start(audioCtx.currentTime+delay);
 }
-soundButton.onclick=()=>{audible=!audible;unlock();if(master)master.gain.value=audible?1:0;soundButton.textContent=audible?'🔊':'🔇';};
 function title(s){msg=s;until=time+1.8}
 function add(k,x=30+Math.random()*330,y=-30){
 let b=k>=9,a={k,x,y,base:x,r:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};if(k===0)a.skin=16+Math.floor(Math.random()*(time<10?2:time<25?3:4));objects.push(a);
@@ -351,8 +349,6 @@ let chosen=Math.max(0,fleet.indexOf(+readPref('ship'))),focusShip=chosen,record=
 const opened=i=>i===0||$('#demo').checked;
 if(!opened(chosen))chosen=focusShip=0;
 shipId=fleet[chosen];audible=readPref('sound')!=='off';fx.checked=readPref('wave')!=='off';
-const musicSwitch=$('#musicSwitch');
-musicSwitch.checked=readPref('menuMusic')!=='off';
 let menuBuffer,menuLoading,menuSource,interacted=false;
 function stopMenuTrack(){
  if(!menuSource)return;
@@ -363,7 +359,7 @@ function stopMenuTrack(){
  source.stop(now+.12);
 }
 function playMenuTrack(){
- if(!interacted||document.hidden||run||ended||!musicSwitch.checked||menuSource)return;
+ if(!interacted||document.hidden||run||ended||!audible||menuSource)return;
  unlock();
  if(!audioCtx)return;
  if(!menuBuffer){
@@ -375,29 +371,55 @@ function playMenuTrack(){
   return
  }
  const source=audioCtx.createBufferSource(),volume=audioCtx.createGain();
- source.buffer=menuBuffer;source.loop=true;source.connect(volume);volume.connect(audioCtx.destination);
+ source.buffer=menuBuffer;source.loop=true;source.connect(volume);volume.connect(master);
  volume.gain.value=0;volume.gain.setTargetAtTime(.40,audioCtx.currentTime,.24);
  menuSource={source,volume};source.start()
 }
-musicSwitch.onchange=()=>{
- savePref('menuMusic',musicSwitch.checked?'on':'off');
- if(musicSwitch.checked)playMenuTrack();else stopMenuTrack()
-};
 function menuGesture(e){
  interacted=true;
- if(!menu.hidden&&!e.target.closest('#go,#musicSwitch'))playMenuTrack()
+ if(!menu.hidden&&!e.target.closest('#go,#snd'))playMenuTrack()
 }
 document.addEventListener('pointerdown',menuGesture,true);
 document.addEventListener('click',menuGesture,true);
 document.addEventListener('visibilitychange',()=>document.hidden?stopMenuTrack():playMenuTrack());
 window.addEventListener('pagehide',stopMenuTrack);
 window.addEventListener('pageshow',()=>{if(interacted)playMenuTrack()});
-function sync(){soundButton.textContent=audible?'🔊':'🔇';$('#snd').checked=audible;savePref('sound',audible?'on':'off')}
-sync();soundButton.addEventListener('click',sync);$('#snd').onchange=()=>soundButton.click();fx.onchange=()=>savePref('wave',fx.checked?'on':'off');
+function uiClick(id){
+ if(!audible)return;
+ unlock();
+ if(!master)return;
+ const freq=id==='prev'?720:id==='next'?1060:880;
+ const now=audioCtx.currentTime;
+ const osc=audioCtx.createOscillator(),env=audioCtx.createGain();
+ osc.type='triangle';
+ osc.frequency.setValueAtTime(freq*1.7,now);
+ osc.frequency.exponentialRampToValueAtTime(freq*.65,now+.027);
+ env.gain.setValueAtTime(0,now);
+ env.gain.linearRampToValueAtTime(.135,now+.0015);
+ env.gain.exponentialRampToValueAtTime(.0001,now+.057);
+ osc.connect(env);env.connect(master);osc.start(now);osc.stop(now+.06)
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('button');
+ if(btn&&e.isTrusted&&!btn.disabled)uiClick(btn.id)
+},true);
+document.addEventListener('change',e=>{
+ if(e.target.matches('#mode,#fx,#demo'))uiClick(e.target.id)
+});
+const soundSwitch=$('#snd');
+soundSwitch.checked=audible;
+soundSwitch.onchange=()=>{
+ audible=soundSwitch.checked;
+ savePref('sound',audible?'on':'off');
+ if(master)master.gain.value=audible?1:0;
+ theme.muted=!audible;
+ if(audible){uiClick('snd');playMenuTrack()}
+ else{stopMenuTrack();theme.pause()}
+};
+fx.onchange=()=>savePref('wave',fx.checked?'on':'off');
 const prices=[0,300,500,800,1200];
-const lex={"Language": ["Language", "Dil", "Langue", "Idioma", "Idioma"], "Settings": ["Settings", "Ayarlar", "Réglages", "Ajustes", "Ajustes"], "Rewards": ["Rewards", "Ödüller", "Gains", "Prêmios", "Premios"], "Top 20": ["Top 20", "İlk 20", "Top 20", "Top 20", "Top 20"], "Main Menu": ["Main Menu", "Ana Menü", "Menu principal", "Menu principal", "Menú principal"], "Restart": ["Restart", "Restart", "Rejouer", "Reiniciar", "Reiniciar"], "Game Over": ["Game Over", "Game Over", "Partie terminée", "Fim de jogo", "Fin del juego"], "Sound effects": ["Sound effects", "Ses efektleri", "Effets sonores", "Efeitos sonoros", "Efectos de sonido"], "Show Scout pulse": ["Show Scout pulse", "Scout dalgasını göster", "Afficher l’onde du Scout", "Mostrar onda do Scout", "Mostrar onda del Scout"], "Unlock all ships for testing": ["Unlock all ships for testing", "Test için tüm gemileri aç", "Débloquer les vaisseaux pour le test", "Liberar naves para teste", "Desbloquear naves para probar"], "PLAY": ["PLAY", "OYNA", "JOUER", "JOGAR", "JUGAR"], "BEST": ["BEST", "REKOR", "RECORD", "RECORDE", "RÉCORD"], "SCORE": ["SCORE", "SKOR", "SCORE", "PONTOS", "PUNTOS"], "CODE": ["CODE", "KOD", "CODE", "CÓDIGO", "CÓDIGO"], "Hold to fire. Drag to move.": ["Hold to fire. Drag to move.", "Ateş için basılı tut, hareket için sürükle.", "Maintiens pour tirer. Glisse pour bouger.", "Segure para atirar. Arraste para mover.", "Mantén pulsado para disparar. Arrastra para moverte."], "Hangar · 5 ships": ["Hangar · 5 ships", "Hangar · 5 gemi", "Hangar · 5 vaisseaux", "Hangar · 5 naves", "Hangar · 5 naves"], "Select ship": ["Select ship", "Gemi seç", "Choisir", "Selecionar", "Seleccionar"], "Cancel": ["Cancel", "Vazgeç", "Annuler", "Cancelar", "Cancelar"], "Locked": ["Locked", "Kilitli", "Verrouillé", "Bloqueada", "Bloqueada"], "Locked ship": ["Locked ship", "Kilitli gemi", "Vaisseau verrouillé", "Nave bloqueada", "Nave bloqueada"], "Unlock this ship to reveal its abilities.": ["Unlock this ship to reveal its abilities.", "Özellikleri görmek için geminin kilidini aç.", "Débloque ce vaisseau pour voir ses capacités.", "Desbloqueie para ver as habilidades.", "Desbloquea la nave para ver sus habilidades."], "SHOTS / SEC": ["SHOTS / SEC", "ATIŞ / SN", "TIRS / S", "TIROS / S", "TIROS / S"], "POWER-UP": ["POWER-UP", "ÖZEL SİLAH", "BONUS", "BÔNUS", "MEJORA"], "TEST BUILD": ["TEST BUILD", "TEST SÜRÜMÜ", "VERSION TEST", "TESTE", "PRUEBA"], "Free": ["Free", "Ücretsiz", "Gratuit", "Grátis", "Gratis"], "Normal game · Unranked": ["Normal game · Unranked", "Normal oyun · Sıralama dışı", "Partie normale · Hors classement", "Jogo normal · Sem classificação", "Partida normal · Sin clasificación"], "Scout • wave test": ["Scout • wave test", "Scout • dalga testi", "Scout • test d’onde", "Scout • teste de onda", "Scout • prueba de onda"], "Iron Hydra • easy": ["Iron Hydra • easy", "Iron Hydra • kolay", "Iron Hydra • facile", "Iron Hydra • fácil", "Iron Hydra • fácil"], "Leviathan • hard": ["Leviathan • hard", "Leviathan • zor", "Leviathan • difficile", "Leviathan • difícil", "Leviathan • difícil"], "Void Emperor • very hard": ["Void Emperor • very hard", "Void Emperor • çok zor", "Void Emperor • très difficile", "Void Emperor • muito difícil", "Void Emperor • muy difícil"], "Space and explosion test": ["Space and explosion test", "Uzay ve patlama testi", "Test des décors et explosions", "Teste de cenários e explosões", "Prueba de fondos y explosiones"], "Lava shield test": ["Lava shield test", "Lav kalkanı testi", "Test du bouclier de lave", "Teste do escudo de lava", "Prueba del escudo de lava"], "SAMPLE PROFILE": ["SAMPLE PROFILE", "ÖRNEK PROFİL", "PROFIL FICTIF", "PERFIL DE EXEMPLO", "PERFIL DE EJEMPLO"], "Preview only. No points are earned or spent.": ["Preview only. No points are earned or spent.", "Önizleme. Puan kazanılmaz veya harcanmaz.", "Aperçu. Aucun point gagné ou dépensé.", "Prévia. Sem ganho ou gasto de pontos.", "Vista previa. No se ganan ni gastan puntos."], "Loading…": ["Loading…", "Yükleniyor…", "Chargement…", "Carregando…", "Cargando…"], "Missing file": ["Missing file", "Eksik dosya", "Fichier manquant", "Arquivo ausente", "Falta el archivo"], "Unranked test · Scores stay on this device": ["Unranked test · Scores stay on this device", "Test modu · Skorlar yalnızca bu cihazda", "Test · Scores sur cet appareil uniquement", "Teste · Pontos apenas neste dispositivo", "Prueba · Puntos solo en este dispositivo"], "Global plays:": ["Global plays:", "Toplam oyun:", "Parties jouées :", "Total de partidas:", "Partidas totales:"], "🏆 Weekly Top 20": ["🏆 Weekly Top 20", "🏆 Haftalık İlk 20", "🏆 Top 20 de la semaine", "🏆 Top 20 semanal", "🏆 Top 20 semanal"], "Week": ["Week", "Hafta", "Semaine", "Semana", "Semana"], "Weekly rankings unavailable.": ["Weekly rankings unavailable.", "Haftalık sıralamaya ulaşılamıyor.", "Classement indisponible.", "Classificação indisponível.", "Clasificación no disponible."], "No scores this week yet.": ["No scores this week yet.", "Bu hafta henüz skor yok.", "Aucun score cette semaine.", "Sem pontuações nesta semana.", "Aún no hay puntuaciones esta semana."], "Resetting...": ["Resetting...", "Yenileniyor…", "Réinitialisation…", "Reiniciando…", "Reiniciando…"], "pts": ["pts", "puan", "pts", "pts", "pts"], "PAUSED": ["PAUSED", "DURAKLATILDI", "PAUSE", "PAUSA", "PAUSA"], "Shield": ["Shield", "Kalkan", "Bouclier", "Escudo", "Escudo"], "+1 LIFE": ["+1 LIFE", "+1 CAN", "+1 VIE", "+1 VIDA", "+1 VIDA"], "Star Fan": ["Star Fan", "Yıldız yelpazesi", "Éventail stellaire", "Leque estelar", "Abanico estelar"], "Helix": ["Helix", "Burgu", "Hélice", "Hélice", "Hélice"], "Wing Volley": ["Wing Volley", "Kanat salvosu", "Salve ailée", "Salva alada", "Salva alada"], "Emerald Sweep": ["Emerald Sweep", "Zümrüt tarama", "Balayage émeraude", "Varredura esmeralda", "Barrido esmeralda"], "Guided Plasma": ["Guided Plasma", "Güdümlü plazma", "Plasma guidé", "Plasma guiado", "Plasma guiado"], "Twin Wave": ["Twin Wave", "Dalga çifti", "Double onde", "Onda dupla", "Onda doble"], "Heavy Cannon": ["Heavy Cannon", "Ağır top", "Canon lourd", "Canhão pesado", "Cañón pesado"], "Explosive Volley": ["Explosive Volley", "Patlayıcı salvo", "Salve explosive", "Salva explosiva", "Salva explosiva"], "Peacock Fan": ["Peacock Fan", "Tavus kuyruğu", "Queue de paon", "Cauda de pavão", "Cola de pavo real"], "Prism": ["Prism", "Prizma", "Prisme", "Prisma", "Prisma"], "Effect test": ["Effect test", "Efekt testi", "Test des effets", "Teste de efeitos", "Prueba de efectos"], "Red UFO": ["Red UFO", "Kırmızı UFO", "OVNI rouge", "OVNI vermelho", "OVNI rojo"], "Gray UFO": ["Gray UFO", "Gri UFO", "OVNI gris", "OVNI cinza", "OVNI gris"], "Green ship": ["Green ship", "Yeşil gemi", "Vaisseau vert", "Nave verde", "Nave verde"], "Red ship": ["Red ship", "Kırmızı gemi", "Vaisseau rouge", "Nave vermelha", "Nave roja"], "Ringed planet": ["Ringed planet", "Halkalı gezegen", "Planète à anneaux", "Planeta com anéis", "Planeta con anillos"], "Blue planet": ["Blue planet", "Mavi gezegen", "Planète bleue", "Planeta azul", "Planeta azul"], "Red planet": ["Red planet", "Kızıl gezegen", "Planète rouge", "Planeta vermelho", "Planeta rojo"], "Crystal planet": ["Crystal planet", "Kristal gezegen", "Planète de cristal", "Planeta de cristal", "Planeta de cristal"], "Shattered planet": ["Shattered planet", "Parçalanmış gezegen", "Planète brisée", "Planeta fragmentado", "Planeta fragmentado"], "Previous ship": ["Previous ship", "Önceki gemi", "Vaisseau précédent", "Nave anterior", "Nave anterior"], "Next ship": ["Next ship", "Sonraki gemi", "Vaisseau suivant", "Próxima nave", "Nave siguiente"]};
+const lex={"Language": ["Language", "Dil", "Langue", "Idioma", "Idioma"], "Settings": ["Settings", "Ayarlar", "Réglages", "Ajustes", "Ajustes"], "Rewards": ["Rewards", "Ödüller", "Gains", "Prêmios", "Premios"], "Top 20": ["Top 20", "İlk 20", "Top 20", "Top 20", "Top 20"], "Main Menu": ["Main Menu", "Ana Menü", "Menu principal", "Menu principal", "Menú principal"], "Restart": ["Restart", "Restart", "Rejouer", "Reiniciar", "Reiniciar"], "Game Over": ["Game Over", "Game Over", "Partie terminée", "Fim de jogo", "Fin del juego"], "Sound": ["Sound", "Ses", "Son", "Som", "Sonido"], "Show Scout pulse": ["Show Scout pulse", "Scout dalgasını göster", "Afficher l’onde du Scout", "Mostrar onda do Scout", "Mostrar onda del Scout"], "Unlock all ships for testing": ["Unlock all ships for testing", "Test için tüm gemileri aç", "Débloquer les vaisseaux pour le test", "Liberar naves para teste", "Desbloquear naves para probar"], "PLAY": ["PLAY", "OYNA", "JOUER", "JOGAR", "JUGAR"], "BEST": ["BEST", "REKOR", "RECORD", "RECORDE", "RÉCORD"], "SCORE": ["SCORE", "SKOR", "SCORE", "PONTOS", "PUNTOS"], "CODE": ["CODE", "KOD", "CODE", "CÓDIGO", "CÓDIGO"], "Hold to fire. Drag to move.": ["Hold to fire. Drag to move.", "Ateş için basılı tut, hareket için sürükle.", "Maintiens pour tirer. Glisse pour bouger.", "Segure para atirar. Arraste para mover.", "Mantén pulsado para disparar. Arrastra para moverte."], "Hangar · 5 ships": ["Hangar · 5 ships", "Hangar · 5 gemi", "Hangar · 5 vaisseaux", "Hangar · 5 naves", "Hangar · 5 naves"], "Select ship": ["Select ship", "Gemi seç", "Choisir", "Selecionar", "Seleccionar"], "Cancel": ["Cancel", "Vazgeç", "Annuler", "Cancelar", "Cancelar"], "Locked": ["Locked", "Kilitli", "Verrouillé", "Bloqueada", "Bloqueada"], "Locked ship": ["Locked ship", "Kilitli gemi", "Vaisseau verrouillé", "Nave bloqueada", "Nave bloqueada"], "Unlock this ship to reveal its abilities.": ["Unlock this ship to reveal its abilities.", "Özellikleri görmek için geminin kilidini aç.", "Débloque ce vaisseau pour voir ses capacités.", "Desbloqueie para ver as habilidades.", "Desbloquea la nave para ver sus habilidades."], "SHOTS / SEC": ["SHOTS / SEC", "ATIŞ / SN", "TIRS / S", "TIROS / S", "TIROS / S"], "POWER-UP": ["POWER-UP", "ÖZEL SİLAH", "BONUS", "BÔNUS", "MEJORA"], "TEST BUILD": ["TEST BUILD", "TEST SÜRÜMÜ", "VERSION TEST", "TESTE", "PRUEBA"], "Free": ["Free", "Ücretsiz", "Gratuit", "Grátis", "Gratis"], "Normal game · Unranked": ["Normal game · Unranked", "Normal oyun · Sıralama dışı", "Partie normale · Hors classement", "Jogo normal · Sem classificação", "Partida normal · Sin clasificación"], "Scout • wave test": ["Scout • wave test", "Scout • dalga testi", "Scout • test d’onde", "Scout • teste de onda", "Scout • prueba de onda"], "Iron Hydra • easy": ["Iron Hydra • easy", "Iron Hydra • kolay", "Iron Hydra • facile", "Iron Hydra • fácil", "Iron Hydra • fácil"], "Leviathan • hard": ["Leviathan • hard", "Leviathan • zor", "Leviathan • difficile", "Leviathan • difícil", "Leviathan • difícil"], "Void Emperor • very hard": ["Void Emperor • very hard", "Void Emperor • çok zor", "Void Emperor • très difficile", "Void Emperor • muito difícil", "Void Emperor • muy difícil"], "Space and explosion test": ["Space and explosion test", "Uzay ve patlama testi", "Test des décors et explosions", "Teste de cenários e explosões", "Prueba de fondos y explosiones"], "Lava shield test": ["Lava shield test", "Lav kalkanı testi", "Test du bouclier de lave", "Teste do escudo de lava", "Prueba del escudo de lava"], "SAMPLE PROFILE": ["SAMPLE PROFILE", "ÖRNEK PROFİL", "PROFIL FICTIF", "PERFIL DE EXEMPLO", "PERFIL DE EJEMPLO"], "Preview only. No points are earned or spent.": ["Preview only. No points are earned or spent.", "Önizleme. Puan kazanılmaz veya harcanmaz.", "Aperçu. Aucun point gagné ou dépensé.", "Prévia. Sem ganho ou gasto de pontos.", "Vista previa. No se ganan ni gastan puntos."], "Loading…": ["Loading…", "Yükleniyor…", "Chargement…", "Carregando…", "Cargando…"], "Missing file": ["Missing file", "Eksik dosya", "Fichier manquant", "Arquivo ausente", "Falta el archivo"], "Unranked test · Scores stay on this device": ["Unranked test · Scores stay on this device", "Test modu · Skorlar yalnızca bu cihazda", "Test · Scores sur cet appareil uniquement", "Teste · Pontos apenas neste dispositivo", "Prueba · Puntos solo en este dispositivo"], "Global plays:": ["Global plays:", "Toplam oyun:", "Parties jouées :", "Total de partidas:", "Partidas totales:"], "🏆 Weekly Top 20": ["🏆 Weekly Top 20", "🏆 Haftalık İlk 20", "🏆 Top 20 de la semaine", "🏆 Top 20 semanal", "🏆 Top 20 semanal"], "Week": ["Week", "Hafta", "Semaine", "Semana", "Semana"], "Weekly rankings unavailable.": ["Weekly rankings unavailable.", "Haftalık sıralamaya ulaşılamıyor.", "Classement indisponible.", "Classificação indisponível.", "Clasificación no disponible."], "No scores this week yet.": ["No scores this week yet.", "Bu hafta henüz skor yok.", "Aucun score cette semaine.", "Sem pontuações nesta semana.", "Aún no hay puntuaciones esta semana."], "Resetting...": ["Resetting...", "Yenileniyor…", "Réinitialisation…", "Reiniciando…", "Reiniciando…"], "pts": ["pts", "puan", "pts", "pts", "pts"], "PAUSED": ["PAUSED", "DURAKLATILDI", "PAUSE", "PAUSA", "PAUSA"], "Shield": ["Shield", "Kalkan", "Bouclier", "Escudo", "Escudo"], "+1 LIFE": ["+1 LIFE", "+1 CAN", "+1 VIE", "+1 VIDA", "+1 VIDA"], "Star Fan": ["Star Fan", "Yıldız yelpazesi", "Éventail stellaire", "Leque estelar", "Abanico estelar"], "Helix": ["Helix", "Burgu", "Hélice", "Hélice", "Hélice"], "Wing Volley": ["Wing Volley", "Kanat salvosu", "Salve ailée", "Salva alada", "Salva alada"], "Emerald Sweep": ["Emerald Sweep", "Zümrüt tarama", "Balayage émeraude", "Varredura esmeralda", "Barrido esmeralda"], "Guided Plasma": ["Guided Plasma", "Güdümlü plazma", "Plasma guidé", "Plasma guiado", "Plasma guiado"], "Twin Wave": ["Twin Wave", "Dalga çifti", "Double onde", "Onda dupla", "Onda doble"], "Heavy Cannon": ["Heavy Cannon", "Ağır top", "Canon lourd", "Canhão pesado", "Cañón pesado"], "Explosive Volley": ["Explosive Volley", "Patlayıcı salvo", "Salve explosive", "Salva explosiva", "Salva explosiva"], "Peacock Fan": ["Peacock Fan", "Tavus kuyruğu", "Queue de paon", "Cauda de pavão", "Cola de pavo real"], "Prism": ["Prism", "Prizma", "Prisme", "Prisma", "Prisma"], "Effect test": ["Effect test", "Efekt testi", "Test des effets", "Teste de efeitos", "Prueba de efectos"], "Red UFO": ["Red UFO", "Kırmızı UFO", "OVNI rouge", "OVNI vermelho", "OVNI rojo"], "Gray UFO": ["Gray UFO", "Gri UFO", "OVNI gris", "OVNI cinza", "OVNI gris"], "Green ship": ["Green ship", "Yeşil gemi", "Vaisseau vert", "Nave verde", "Nave verde"], "Red ship": ["Red ship", "Kırmızı gemi", "Vaisseau rouge", "Nave vermelha", "Nave roja"], "Ringed planet": ["Ringed planet", "Halkalı gezegen", "Planète à anneaux", "Planeta com anéis", "Planeta con anillos"], "Blue planet": ["Blue planet", "Mavi gezegen", "Planète bleue", "Planeta azul", "Planeta azul"], "Red planet": ["Red planet", "Kızıl gezegen", "Planète rouge", "Planeta vermelho", "Planeta rojo"], "Crystal planet": ["Crystal planet", "Kristal gezegen", "Planète de cristal", "Planeta de cristal", "Planeta de cristal"], "Shattered planet": ["Shattered planet", "Parçalanmış gezegen", "Planète brisée", "Planeta fragmentado", "Planeta fragmentado"], "Previous ship": ["Previous ship", "Önceki gemi", "Vaisseau précédent", "Nave anterior", "Nave anterior"], "Next ship": ["Next ship", "Sonraki gemi", "Vaisseau suivant", "Próxima nave", "Nave siguiente"]};
 lex.Price=['PRICE','FİYAT','PRIX','PREÇO','PRECIO'];
-lex['Menu music']=['Menu music','Menü müziği','Musique du menu','Música do menu','Música del menú'];
 const codes=['en','tr','fr','pt','es'];
 let locale='en';
 function tr(key){return lex[key]?.[codes.indexOf(locale)]||key}
