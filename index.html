@@ -1,23 +1,52 @@
 <!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>BPC SPACE • Uçuş testi</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:42px;height:42px;padding:0;background:#0f172af2;border:2px solid #38bdf8;color:#38bdf8;border-radius:50%;font:900 14px system-ui;box-shadow:0 0 10px #38bdf866} [hidden]{display:none}img{width:24%}
-</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Ateş için basılı tut, hareket için sürükle.<br>Yeşil halkalar zararsız.</p><select id=ship aria-label="Deneme gemisi"><option value="12">Klasik • BPC Mini</option><option value="20">Emerald X</option><option value="21">Blue Phantom</option><option value="22">Red Titan</option><option value="23">Peacock Elite</option></select><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option><option>Uzay ve patlama testi</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
+#audioBtn{position:absolute;right:2%;bottom:max(20px,env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:50%;z-index:2}
+</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button id=audioBtn aria-label="Ses aç veya kapat">🔊</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Ateş için basılı tut, hareket için sürükle.<br>Yeşil halkalar zararsız.</p><select id=ship aria-label="Deneme gemisi"><option value="12">Klasik • BPC Mini</option><option value="20">Emerald X</option><option value="21">Blue Phantom</option><option value="22">Red Titan</option><option value="23">Peacock Elite</option></select><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option><option>Uzay ve patlama testi</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
 <script>
 const files=["", "enemy-scout.png", "enemy-stinger.png", "enemy-crusher.png", "enemy-warden.png", "asteroid-rock.png", "asteroid-iron.png", "asteroid-lava.png", "asteroid-crystal.png", "boss-iron-hydra.png", "boss-leviathan.png", "boss-void-emperor.png", "img/player/bpc_mini.png", "boss-portal.png", "nebula-purple.png", "planet-ringed.png","ufo_red_sprite.png","ufo_gray_sprite.png","bpc_enemy_green_sprite.png","bpc_enemy_red_sprite.png","emerald-x.png","blue-phantom.png","red-titan.png","peacock-elite.png","planet-blue.png","planet-red.png","planet-crystal.png","planet-shattered.png","nebula-red.png"], art={}, $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),menu=$('section'),pauseBtn=$('#pause'),go=$('#go'),mode=$('#mode'),fx=$('#fx');
 cv.width=585;cv.height=1170;c.scale(1.5,1.5);
 const names=['Drone','Scout','Stinger','Crusher','Warden','Kaya','Demir','Lav','Kristal','Iron Hydra','Leviathan','Void Emperor'],hp=[1,2,3,6,8,2,5,3,4,100,250,500],points=[5,10,15,25,35,5,10,10,15,150,350,700],gates=[[250,45,1],[600,90,2],[1000,150,3],[1500,240,9],[2200,300,4],[3500,480,10],[7000,840,11]];
 const stars=Array.from({length:130},()=>[Math.random()*390,Math.random()*780,Math.random()*2+.4]);
 let run=false,paused=false,score,time,life,inv,p,objects,shots,red,rings,bursts,boss,gate,spawn,fire,last,trial,msg,until,nextRock,cycle,gem,giftEnd;
+let audioCtx,master,audible=true;
+const samples={},recent={},soundButton=$('#audioBtn');
+function unlock(){
+ try{
+ if(!audioCtx){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audioCtx=new AC();master=audioCtx.createGain();master.connect(audioCtx.destination);master.gain.value=audible?.65:0;
+ for(const key of ['laser_one','laser','boom','boom_one','gem']){
+ fetch(key+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).then(buf=>audioCtx.decodeAudioData(buf)).then(buf=>samples[key]=buf).catch(()=>{})
+ }}
+ if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{})
+ }catch{}
+}
+function sound(key,rate=1){
+ if(!audible||!master)return;
+ const t=audioCtx.currentTime;if(t-(recent[key]??-1)<.07)return;recent[key]=t;
+ const [hz,end,length,volume]=({laser_one:[960,220,.09,.13],laser:[1320,310,.13,.16],boom:[140,35,.22,.32],boom_one:[98,25,.38,.36],gem:[510,1400,.23,.28],bird:[800,1850,.26,.16],portal:[70,310,.75,.18],damage:[280,60,.25,.18]})[key];
+ const gain=audioCtx.createGain();gain.connect(master);
+ const buf=samples[key],src=buf?audioCtx.createBufferSource():audioCtx.createOscillator();
+ const dur=buf?Math.min(buf.duration/rate,key.startsWith('laser')?.22:1.1):length;
+ if(buf){src.buffer=buf;src.playbackRate.value=rate}
+ else{src.type=key.startsWith('boom')?'sawtooth':'triangle';src.frequency.setValueAtTime(hz*rate,t);src.frequency.exponentialRampToValueAtTime(end*rate,t+dur)}
+ gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(volume,t+.005);
+ if(buf)gain.gain.setValueAtTime(volume,t+Math.max(.005,dur-.04));
+ gain.gain.exponentialRampToValueAtTime(.0001,t+dur);src.connect(gain);src.start(t);src.stop(t+dur+.005)
+}
+soundButton.onclick=()=>{audible=!audible;unlock();if(master)master.gain.value=audible?.65:0;soundButton.textContent=audible?'🔊':'🔇';if(audible)sound('bird')};
 function title(s){msg=s;until=time+1.8}
 function add(k,x=30+Math.random()*330,y=-30){
 let b=k>=9,a={k,x,y,base:x,r:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};if(k===0)a.skin=16+Math.floor(Math.random()*(time<10?2:time<25?3:4));objects.push(a);
-if(b){boss=a;objects=[a];red=[];shots=[];a.x=195;a.y=145;title(names[k])}return a}
+if(b){sound("portal");boss=a;objects=[a];red=[];shots=[];a.x=195;a.y=145;title(names[k])}return a}
 const masks={};
 let gift=-1,nextGem=0,volley=0;
 const gifts=['Yıldız yelpazesi','Burgu','Kanat salvosu','Zümrüt tarama','Güdümlü plazma','Dalga çifti','Ağır top','Patlayıcı salvo','Tavus kuyruğu','Prizma'];
 const palette=['#31ffc1','#a0ff42','#34dfff','#b288ff','#ff72cd','#ffbc45','#59ffcc'];
 function fireGuns(){
  const id=time<giftEnd?gift:-1;
+ sound(id<0?"laser_one":"laser",({12:1,20:1.16,21:.88,22:.72,23:1.28})[shipId]);
  fire+=id<0?(shipId===12?.20:.16):[.32,.19,.18,.092,.18,.16,.26,.25,.36,.16][id];
  const shot=(v=0,x=0,damage=1,wave=0,col=null)=>shots.push({x:p.x+x,y:p.y-(shipId===12?22:18),v,damage,wave,col,id,age:0});
  const sign=volley++%2?1:-1;
@@ -72,7 +101,7 @@ function crossed(x,y,X,Y){
  for(let i=0;i<=n;i++)if(touches(x+(X-x)*i/n,y+(Y-y)*i/n))return true;
  return false
 }
-function start(){drag=null;
+function start(){unlock();drag=null;
 gift=-1;volley=0;
 bird=null;nextBird=12;run=true;paused=false;trial=mode.selectedIndex;nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
 menu.hidden=true;pauseBtn.hidden=false;pauseBtn.textContent='Ⅱ';last=performance.now();
@@ -84,9 +113,9 @@ pauseBtn.onclick=toggle;go.onclick=start;document.onvisibilitychange=()=>{if(doc
 let drag;cv.onpointerdown=e=>{if(drag||!run||paused||e.button!==0)return;drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null};
 window.addEventListener('blur',()=>{drag=null});
 cv.onpointermove=e=>{if(!drag||drag.pointerId!==e.pointerId||!run||paused)return;let f=390/cv.clientWidth;p.x=Math.max(20,Math.min(370,p.x+(e.clientX-drag.clientX)*f));p.y=Math.max(85,Math.min(750,p.y+(e.clientY-drag.clientY)*f));drag=e};
-function hit(){if(!run||inv>0)return;inv=1.6;if(--life<=0)finish('Uçuş bitti')}
+function hit(){if(!run||inv>0)return;inv=1.6;sound("damage");if(--life<=0)finish('Uçuş bitti')}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function kill(a){a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
+function kill(a){sound(a.skin<=17?"boom":"boom_one",a.k>=9?.58:1);a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
 if(a===boss){boss=null;red=[];spawn=2;if(trial>=2)victory=1.35}}
 let victory=0;
 const preview=[16,17,18,19,1,2,3,4,9,10,11],tags=['Kırmızı UFO','Gri UFO','Yeşil gemi','Kırmızı gemi','Scout','Stinger','Crusher','Warden','Iron Hydra','Leviathan','Void Emperor'];
@@ -98,7 +127,7 @@ function tick(d){
  time+=d;ageFX(d);
  if(time>=27.5){finish('Test tamamlandı');return}
  let ix=Math.floor(time/2.5),id=preview[ix];
- if(ix===cycle&&time%2.5>=1.15){bursts.push({x:195,y:390,k:id>=16?0:id,skin:id>=16?id:undefined,t:0});cycle++}
+ if(ix===cycle&&time%2.5>=1.15){bursts.push({x:195,y:390,k:id>=16?0:id,skin:id>=16?id:undefined,t:0});sound(id===16||id===17?"boom":"boom_one",id>=9&&id<=11?.58:1);cycle++}
  return}
 time+=d;inv-=d;fire=drag?fire-d:Math.max(0,fire-d);const ed=d;spawn-=d;
 moveBird(d);if(!gem&&time>=nextGem){gem={x:55+Math.random()*280,y:80};nextGem=time+(trial?13:26)}
@@ -110,7 +139,7 @@ let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max)
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
 add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
 if(drag&&fire<=0)fireGuns()
-if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;giftEnd=time+10;volley=0;gem=null}else if(gem.y>810)gem=null}
+if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;sound("gem");giftEnd=time+10;volley=0;gem=null}else if(gem.y>810)gem=null}
 for(let a of objects){
 let k=a.k,b=a===boss;a.age+=ed;a.timer-=ed;
 if(b){if(a.age<1.4)continue;a.x=195+116*Math.sin((a.age-1.4)*(k-8)*.52)}
@@ -143,13 +172,6 @@ function drawDrone(a){
  const img=art[a.skin], frames=[85,60,60,60][a.skin-16], w=Math.floor(img.width/frames);
  const frame=Math.floor(a.age*(a.skin===19?12.5:50))%frames;
  c.save();
- if(a.skin===17){
- c.globalAlpha=.76+.18*Math.sin(a.age*5);
- effect('greenCone',124,a.x,a.y+51,0,g=>{
- const glow=g.createLinearGradient(0,-45,0,45);
- glow.addColorStop(0,'#91ffbd93');glow.addColorStop(.45,'#3aff953b');glow.addColorStop(1,'#22ff7700');
- g.fillStyle=glow;g.beginPath();g.moveTo(-6,-45);g.lineTo(6,-45);g.lineTo(35,45);g.lineTo(-35,45);g.fill()
- });c.globalAlpha=1}
  const size=a.skin<=17?64:56;
  c.drawImage(img,frame*w,0,w,img.height,a.x-size/2,a.y-size/2,size,size);
  c.restore()
@@ -285,7 +307,7 @@ function moveBird(d){
  }
  if(!bird)return;
  bird.y+=84*d;
- if(dist(bird,p)<28){if(life<5){life++;title('+1 CAN')}else{score=Math.min(score+2,!trial&&time<840?6995:Infinity);title('+2 PUAN')}bird=null}
+ if(dist(bird,p)<28){sound("bird");if(life<5){life++;title('+1 CAN')}else{score=Math.min(score+2,!trial&&time<840?6995:Infinity);title('+2 PUAN')}bird=null}
  else if(bird.y>810)bird=null
 }
 function draw(t){
