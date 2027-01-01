@@ -121,7 +121,7 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 <button id=go disabled>Loading…</button>
 <button id=garage>Hangar · 5 ships</button>
 <nav><button id=rank>Top 20</button><button id=rewards>Rewards</button><button id=settings>Settings</button></nav>
-<select id=mode><option>Normal game · Unranked</option><option>Scout • wave test</option><option>Iron Hydra • easy</option><option>Leviathan • hard</option><option>Void Emperor • very hard</option><option>Space and explosion test</option><option>Lava shield test</option></select>
+<select id=mode><option value="0">Normal game · Unranked</option><option value="1">Scout • wave test</option><option value="2">Iron Hydra • easy</option><option value="3">Leviathan • hard</option><option value="4">Void Emperor • very hard</option><option value="7">Solar Devourer • Boss 4</option><option value="8">Frost Sovereign • Boss 5</option><option value="5">Space and explosion test</option><option value="6">Lava shield test</option></select>
 </div><article hidden><small> BPC SPACE </small><h2 id=title></h2><div id=body></div>
 <div id=opts hidden><label id=languageTitle>Language</label><div id=languages role=group aria-labelledby=languageTitle></div><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=snd checked> Sound</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
 <button id=close>Main Menu</button></article></section>
@@ -143,7 +143,7 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 <script>
 const files=["", "enemy-scout.png", "enemy-stinger.png", "enemy-crusher.png", "enemy-warden.png", "asteroid-rock.png", "asteroid-iron.png", "asteroid-lava.png", "asteroid-crystal.png", "boss-iron-hydra.png", "boss-leviathan.png", "boss-void-emperor.png", "img/player/bpc_mini.png", "boss-portal.png", "nebula-purple.png", "planet-ringed.png","ufo_red_sprite.png","ufo_gray_sprite.png","bpc_enemy_green_sprite.png","bpc_enemy_red_sprite.png","emerald-x.png","blue-phantom.png","red-titan.png","peacock-elite.png","planet-blue.png","planet-red.png","planet-crystal.png","planet-shattered.png","nebula-red.png"], art={}, $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),menu=$('section'),pauseBtn=$('#pause'),go=$('#go'),mode=$('#mode'),fx=$('#fx');
 cv.width=585;cv.height=1170;c.scale(1.5,1.5);
-const names=['Drone','Scout','Stinger','Crusher','Warden','Rock','Iron','Lava','Crystal','Iron Hydra','Leviathan','Void Emperor'],hp=[1,2,3,6,8,2,5,3,4,100,250,500],points=[5,10,15,25,35,5,10,10,15,150,350,700],gates=[[250,45,1],[600,90,2],[1000,150,3],[1500,240,9],[2200,300,4],[3500,480,10],[7000,840,11]];
+const names=['Drone','Scout','Stinger','Crusher','Warden','Rock','Iron','Lava','Crystal','Iron Hydra','Leviathan','Void Emperor','Solar Devourer','Frost Sovereign'],hp=[1,2,3,6,8,2,5,3,4,100,250,500,600,750],points=[5,10,15,25,35,5,10,10,15,150,350,700,1000,1250],gates=[[250,1],[600,2],[1000,9],[1150,3],[2200,4],[3500,10],[7000,11],[10000,12],[13000,13]];
 const stars=Array.from({length:130},()=>[Math.random()*390,Math.random()*780,Math.random()*2+.4]);
 let run=false,paused=false,score,time,life,inv,p,objects,shots,red,rings,bursts,boss,gate,spawn,fire,last,trial,msg,until,nextRock,cycle,gem,giftEnd;
 const gunSounds=Object.fromEntries([20,21,22,23].map(i=>[i,['single','multi'].map(m=>files[i].slice(0,-4)+'-'+m)]));
@@ -168,7 +168,7 @@ function sound(key,delay=0){
 }
 function title(s){msg=s;until=time+1.8}
 function add(k,x=30+Math.random()*330,y=-30){
-let b=k>=9,a={k,x,y,base:x,r:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};if(k===0)a.skin=16+Math.floor(Math.random()*(time<10?2:time<25?3:4));objects.push(a);
+let b=k>=9,a={k,x,y,base:x,r:k>=12?64:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};if(k===0)a.skin=16+Math.floor(Math.random()*(time<10?2:time<25?3:4));objects.push(a);
 if(b){boss=a;objects=[a];red=[];shots=[];a.x=195;a.y=145;title(names[k])}return a}
 const masks={};
 let gift=-1,nextGem=0,volley=0;
@@ -247,9 +247,9 @@ if(!musicReady&&audible){
 }
 playId=Math.floor(performance.now()+Math.random()*1e9);makeCode().catch(()=>{});shipId=fleet[focusShip];lava=[];shieldEnd=0;unlock();drag=null;
 gift=-1;volley=0;
-bird=null;nextBird=12;run=true;paused=false;trial=mode.selectedIndex;nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
+bird=null;nextBird=12;run=true;paused=false;trial=Number(mode.value);nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
 menu.hidden=true;pauseBtn.hidden=false;pauseBtn.textContent='Ⅱ';last=performance.now();
-if(trial===6){add(7,195,220);spawn=4;nextGem=Infinity}if(trial===1)add(1,100,100);victory=0;if(trial>=2&&trial<=4)add(7+trial);
+if(trial===7||trial===8)add(trial+5);if(trial===6){add(7,195,220);spawn=4;nextGem=Infinity}if(trial===1)add(1,100,100);victory=0;if(trial>=2&&trial<=4)add(7+trial);
 }
 function finish(reason){playArea.classList.remove('flight');
  if(!run)return;
@@ -265,13 +265,13 @@ cv.onpointermove=e=>{if(!drag||drag.pointerId!==e.pointerId||!run||paused)return
 function hit(){if(!run||inv>0||time<shieldEnd)return;inv=1.6;blast(0);if(life===5)nextBird=time+12;if(--life<=0)finish('Game Over')}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function blast(k,skin){
- if(k>=9&&k<=11&&samples['boss-explosion'])return sound('boss-explosion');
+ if(k>=9&&k<=13&&samples['boss-explosion'])return sound('boss-explosion');
  const key='boom_one';
  const clip=samples[key]?key:(key==='boom'?'boom_one':'boom');
  sound(clip);
- if(k>=9&&k<=11)sound(clip,.32)
+ if(k>=9&&k<=13)sound(clip,.32)
 }
-function kill(a){if(a.dead)return;blast(a.k,a.skin);a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===7)lava.push({x:a.x,y:a.y});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
+function kill(a){if(a.dead)return;blast(a.k,a.skin);a.dead=true;score+=points[a.k];bursts.push({...a,t:0});if(a.k===7)lava.push({x:a.x,y:a.y});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
 if(a===boss){boss=null;red=[];spawn=2;if(trial>=2)victory=1.35}}
 let victory=0;
 const preview=[16,17,18,19,1,2,3,4,9,10,11],tags=['Red UFO','Gray UFO','Green ship','Red ship','Scout','Stinger','Crusher','Warden','Iron Hydra','Leviathan','Void Emperor'];
@@ -293,8 +293,8 @@ for(let i=lava.length-1;i>=0;i--){
 }
 moveBird(d);if(!gem&&time>=nextGem){gem={x:55+Math.random()*280,y:80};nextGem=time+(trial?13:26)}
 if(!boss&&!trial){
-let g=gates[gate]||[7000+3000*(gate-6),840+240*(gate-6),9+(gate-6)%3];
-if(score>=g[0]&&time>=g[1]){gate++;add(g[2]);title(names[g[2]])}}
+const g=gates[gate]||[16000+3000*(gate-9),9+(gate-9)%5];
+if(score>=g[0]){gate++;add(g[1]);title(names[g[1]])}}
 if(!boss&&spawn<=0){
 let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max):0;
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
@@ -303,15 +303,25 @@ if(drag&&fire<=0)fireGuns()
 if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;sound("gem");giftEnd=time+specs[shipId].duration;volley=0;gem=null}else if(gem.y>810)gem=null}
 for(let a of objects){
 let k=a.k,b=a===boss;a.age+=ed;a.timer-=ed;
-if(b){if(a.age<1.4)continue;a.x=195+116*Math.sin((a.age-1.4)*(k-8)*.52)}
+if(b){if(a.age<1.4)continue;if(k===12)a.x=195+106*Math.sin((a.age-1.4)*1.38);else if(k===13){let t=a.age-1.4;a.x=195+104*Math.sin(t*1.55);a.y=145+52*Math.sin(t*.97)**2}else a.x=195+116*Math.sin((a.age-1.4)*(k-8)*.52)}
 else{a.y+=([95,145,106,68,90][k]||85)*ed*(1+Math.min(.55,gate*.045));if(k===2)a.x=Math.min(370,Math.max(20,a.base+60*Math.sin(a.age*3)))}
 if(a.timer<=0&&(k<5||b)&&a.skin!==16&&a.skin!==17){
 // Keep the opening pace. Increase pressure after the Stinger unlock.
 const interval=gate<2?2.2:gate<5?2.1:2;
-a.timer=b?[1.50,1.21,.93][k-9]*(a.h<hp[k]/2?.76:1):interval;
+a.timer=b?[1.50,1.21,.93,1.04,.92][k-9]*(a.h<hp[k]/2?.76:1):interval;
 if(k===1)rings.push({x:a.x,y:a.y+10,t:0});
 let n=b?3+(k-9)*2:1,angle=k===4||b?Math.atan2(p.x-a.x,p.y-a.y):0;
-for(let i=0;i<n;i++){let u=angle+(i-(n-1)/2)*.22;red.push({style:a.skin??k,x:a.x,y:a.y,vx:195*Math.sin(u),vy:195*Math.cos(u)})}}
+let spacing=.22,speed=195;
+if(k===12){
+ const fan=a.phase++%2===0;
+ n=fan?9:3;if(fan)angle=0;spacing=fan?.248:.145;speed=fan?182:245;
+}
+if(k===13){
+ const phase=a.phase++%3;
+ if(phase===2){n=5;spacing=.17;speed=235}
+ else{n=10;spacing=.215;angle=phase?.054:-.054;speed=188}
+}
+for(let i=0;i<n;i++){let u=angle+(i-(n-1)/2)*spacing;red.push({style:a.skin??k,x:a.x,y:a.y,vx:speed*Math.sin(u),vy:speed*Math.cos(u)})}}
 if(a.y>820)a.dead=true;
 if(dist(a,p)<a.r+9 && (time>=shieldEnd || (k>=5 && k<=8))){hit();if(!b)a.dead=true}
 }
@@ -490,7 +500,7 @@ $('#rewards').onclick=()=>{
 };
 $('#settings').onclick=()=>panel(tr('Settings'));$('#close').onclick=()=>$('article').hidden=true;
 $('#exit').onclick=()=>{playArea.classList.remove('flight');run=paused=false;drag=null;pauseBtn.hidden=$('#exit').hidden=true;menu.hidden=false;garage(false);playMenuTrack()};
-const bolts={
+const bolts={12:['#ff9e16',5,17,2],13:['#45f5ff',5,21,3],
  1:['#ffac28',3,12,0],2:['#ff254e',3,21,1],3:['#ff7218',6,12,2],4:['#de58ff',5,14,3],
  9:['#ff5524',5,20,1],10:['#46adff',5,14,2],11:['#dc34ff',5,18,4],
  18:['#ffe349',4,12,3],19:['#ff3644',4,15,0],
@@ -536,7 +546,7 @@ function space(t,c){
  c.restore();
  
 }
-const colors={16:'#ff435d',17:'#bcdbff',18:'#63ff83',19:'#ff683b',1:'#9aff56',2:'#ff286c',3:'#ffa338',4:'#bc66ff',9:'#ff6032',10:'#4ddcff',11:'#eb5cff',8:'#43ffcf'};
+const colors={12:'#ffad24',13:'#5df7ff',16:'#ff435d',17:'#bcdbff',18:'#63ff83',19:'#ff683b',1:'#9aff56',2:'#ff286c',3:'#ffa338',4:'#bc66ff',9:'#ff6032',10:'#4ddcff',11:'#eb5cff',8:'#43ffcf'};
 function paintBoom(a,c){
  const id=a.k===1?18:(a.skin??a.k),big=a.k>=9,f=a.t/duration(a),q=1-(1-f)**3,r=(big?112:46)*q,color=colors[id]||'#ffa447';
  c.save();c.translate(a.x,a.y);c.globalCompositeOperation='lighter';
@@ -544,6 +554,7 @@ function paintBoom(a,c){
  c.strokeStyle=c.fillStyle=color;c.globalAlpha=1-f;c.lineWidth=2.4*(1-f)+.25;
  if(id===16||id===17)ring(0,0,r*1.3,r*(id===16?.32:.67));
  if(id===17||id===1||id===10)for(let j=0;j<(big?4:2);j++)ring(0,0,Math.max(0,r-j*11),Math.max(0,r-j*11));
+ if(id===12)for(let j=1;j<=3;j++)ring(0,0,r*j/3,r*j/3);if(id===13)for(let j=0;j<6;j++){c.rotate(Math.PI/3);ring(0,r*.46,r*.12,r*.45)}
  if(id===9)for(let x of [-30,0,30])ring(x,0,r*.62,r*.62);
  if(id===11||id===4){c.rotate(f*2);for(let j=0;j<3;j++){c.rotate(Math.PI/3);ring(0,0,r,r*.37)}}
  const count=big?42:id===3?24:16;
@@ -583,7 +594,7 @@ function boom(a){
  effect('b'+id+'-'+frame,big?304:144,a.x,a.y,0,g=>paintBoom({...a,x:0,y:0,t:frame/30},g))
 }
 function laser(s,player){
- effect('s'+(player?shipId:s.style),68,s.x,s.y,player?Math.atan2(s.v,610):Math.atan2(s.vx,-s.vy),g=>paintBolt({...s,x:0,y:0,v:0,vx:0,vy:-1},player,g))
+ effect((player?'player':'enemy')+(player?shipId:s.style),68,s.x,s.y,player?Math.atan2(s.v,610):Math.atan2(s.vx,-s.vy),g=>paintBolt({...s,x:0,y:0,v:0,vx:0,vy:-1},player,g))
 }
 function jewel(x,y,t){
  c.save();c.translate(x,y);let pulse=1+.07*Math.sin(t*5);c.scale(pulse,pulse);
@@ -663,7 +674,7 @@ if(trial===5){
  bursts.forEach(boom);label(paused?tr('PAUSED'):tr('Effect test')+'  ·  '+(i+1)+'/11',195,635);return}
 if(fx.checked)for(let a of rings){let u=a.t/.48;c.save();c.globalAlpha=.8*(1-u);c.strokeStyle='#65ff9a';c.lineWidth=2-u;c.shadowBlur=10;c.shadowColor='#00ff81';c.beginPath();c.ellipse(a.x,a.y,6+34*u,4+20*u,0,0,7);c.stroke();c.restore()}
 for(let a of objects){if(a===boss&&a.age<1.4)sprite(13,a.x,a.y,140*Math.sin(a.age*2.24),a.age*3);
-if(a.k===0){drawDrone(a)}else sprite(a.k,a.x,a.y,a===boss?135*Math.min(1,a.age/1.4):a.k>=5?62:[0,58,68,63,59][a.k],a.k>=5&&a.k<9?a.age:0)}
+if(a.k===0){drawDrone(a)}else sprite(extraBossArt[a.k]??a.k,a.x,a.y,a===boss?(a.k>=12?158:135)*Math.min(1,a.age/1.4):a.k>=5?62:[0,58,68,63,59][a.k],a.k>=5&&a.k<9?a.age:0)}
 for(const s of shots){
  if(s.col||s.id===6||s.id===4){effect(s.col||s.id,68,s.x,s.y,Math.atan2(s.v,610),c=>{c.fillStyle=c.shadowColor=s.col||(s.id===6?'#ff6332':'#34cfff');c.shadowBlur=14;
  const w=s.col?3:7;c.beginPath();c.ellipse(0,0,w,s.id===6?16:9,0,0,7);c.fill();c.fillStyle='white';c.beginPath();c.ellipse(0,0,w*.45,5,0,0,7);c.fill()})}
@@ -676,6 +687,7 @@ if(boss){c.fillStyle='#fa4968';c.fillRect(45,64,300*boss.h/hp[boss.k],4);label(n
 if(t<until)label(msg,195,320,22);if(paused)label(tr('PAUSED'),195,400,22)}
 function loop(now){if(!paused){if(run){let dt=Math.max(0,Math.min(.15,(now-last)/1000));while(dt>0&&run){const step=Math.min(dt,.016);tick(step);dt-=step}}draw(run?time:now/1000);if(ended)renderFinalScore(now)}last=now;requestAnimationFrame(loop)}
 applyLanguage(readPref("language"));
+const extraBossArt={12:files.push('boss-solar-devourer.png')-1,13:files.push('boss-frost-sovereign.png')-1};
 Promise.all(files.map((src,i)=>new Promise((ok,no)=>{if(!src)return ok();let im=art[i]=new Image;im.onload=()=>{art[i]=i>=16&&i<=19?keySheet(im,i===16?85:60):shrink(im,i);ok()};im.onerror=()=>no(src);im.src=src}))).then(()=>{prep();readyMenu();go.disabled=false;go.textContent=tr('PLAY');requestAnimationFrame(loop)}).catch(src=>go.textContent=tr('Missing file')+' • '+src)
 const mondayBox = document.getElementById("mondayChampBox"), mcWeek = document.getElementById("mc-week"), mcName = document.getElementById("mc-name"), mcSecretBox = document.getElementById("winnerSecret"), mcCode = document.getElementById("mc-code");
 function getPlayerCode(){ let c=localStorage.getItem("playerCode"); if(!c){c="BPC"+Math.floor(100000+Math.random()*899999);localStorage.setItem("playerCode",c);} return c; }
