@@ -1,7 +1,7 @@
 <!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>BPC SPACE • Uçuş testi</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:42px;height:42px;padding:0;background:#0f172af2;border:2px solid #38bdf8;color:#38bdf8;border-radius:50%;font:900 14px system-ui;box-shadow:0 0 10px #38bdf866} [hidden]{display:none}img{width:24%}
-</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Gemiyi sürükle. Ateş otomatik.<br>Yeşil halkalar zararsız.</p><select id=ship aria-label="Deneme gemisi"><option value="12">Klasik • BPC Mini</option><option value="20">Emerald X</option><option value="21">Blue Phantom</option><option value="22">Red Titan</option><option value="23">Peacock Elite</option></select><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option><option>Uzay ve patlama testi</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
+</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Ateş için basılı tut, hareket için sürükle.<br>Yeşil halkalar zararsız.</p><select id=ship aria-label="Deneme gemisi"><option value="12">Klasik • BPC Mini</option><option value="20">Emerald X</option><option value="21">Blue Phantom</option><option value="22">Red Titan</option><option value="23">Peacock Elite</option></select><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option><option>Uzay ve patlama testi</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
 <script>
 const files=["", "enemy-scout.png", "enemy-stinger.png", "enemy-crusher.png", "enemy-warden.png", "asteroid-rock.png", "asteroid-iron.png", "asteroid-lava.png", "asteroid-crystal.png", "boss-iron-hydra.png", "boss-leviathan.png", "boss-void-emperor.png", "img/player/bpc_mini.png", "boss-portal.png", "nebula-purple.png", "planet-ringed.png","ufo_red_sprite.png","ufo_gray_sprite.png","bpc_enemy_green_sprite.png","bpc_enemy_red_sprite.png","emerald-x.png","blue-phantom.png","red-titan.png","peacock-elite.png","planet-blue.png","planet-red.png","planet-crystal.png","planet-shattered.png","nebula-red.png"], art={}, $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),menu=$('section'),pauseBtn=$('#pause'),go=$('#go'),mode=$('#mode'),fx=$('#fx');
 cv.width=585;cv.height=1170;c.scale(1.5,1.5);
@@ -18,8 +18,8 @@ const gifts=['Yıldız yelpazesi','Burgu','Kanat salvosu','Zümrüt tarama','Gü
 const palette=['#31ffc1','#a0ff42','#34dfff','#b288ff','#ff72cd','#ffbc45','#59ffcc'];
 function fireGuns(){
  const id=time<giftEnd?gift:-1;
- fire+=id<0?.16:[.27,.16,.18,.092,.18,.16,.26,.25,.36,.16][id];
- const shot=(v=0,x=0,damage=1,wave=0,col=null)=>shots.push({x:p.x+x,y:p.y-18,v,damage,wave,col,id,age:0});
+ fire+=id<0?(shipId===12?.20:.16):[.32,.19,.18,.092,.18,.16,.26,.25,.36,.16][id];
+ const shot=(v=0,x=0,damage=1,wave=0,col=null)=>shots.push({x:p.x+x,y:p.y-(shipId===12?22:18),v,damage,wave,col,id,age:0});
  const sign=volley++%2?1:-1;
  switch(id){
  case 0:for(let j=-2;j<=2;j++)shot(j*105);break;
@@ -57,7 +57,7 @@ function prep(){
  if(id===12){let w=el.width=im.width,h=el.height=im.height;g.drawImage(im,0,0);
  let pixels=g.getImageData(0,0,w,h);cleanMini(pixels.data,w,h);g.putImageData(pixels,0,0);
  files[id]=el.toDataURL();art[id]=el}
- const m=document.createElement('canvas'),w=m.width=49,h=m.height=Math.round(49*im.height/im.width),ctx=m.getContext('2d');
+ const m=document.createElement('canvas'),w=m.width=id===12?61:49,h=m.height=Math.round(w*im.height/im.width),ctx=m.getContext('2d');
  ctx.drawImage(art[id],0,0,w,h);masks[id]={w,h,data:ctx.getImageData(0,0,w,h).data}
  }}
 function touches(x,y){
@@ -72,17 +72,18 @@ function crossed(x,y,X,Y){
  for(let i=0;i<=n;i++)if(touches(x+(X-x)*i/n,y+(Y-y)*i/n))return true;
  return false
 }
-function start(){
+function start(){drag=null;
 gift=-1;volley=0;
 bird=null;nextBird=12;run=true;paused=false;trial=mode.selectedIndex;nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
 menu.hidden=true;pauseBtn.hidden=false;pauseBtn.textContent='Ⅱ';last=performance.now();
 if(trial===1)add(1,100,100);victory=0;if(trial>=2&&trial<=4)add(7+trial);
 }
-function finish(reason){run=false;menu.hidden=false;pauseBtn.hidden=true;$('#info').textContent=reason+' • '+score+' puan • '+Math.floor(time)+' sn';go.textContent='Tekrar oyna'}
-function toggle(){paused=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';last=performance.now()}
+function finish(reason){drag=null;run=false;menu.hidden=false;pauseBtn.hidden=true;$('#info').textContent=reason+' • '+score+' puan • '+Math.floor(time)+' sn';go.textContent='Tekrar oyna'}
+function toggle(){drag=null;paused=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';last=performance.now()}
 pauseBtn.onclick=toggle;go.onclick=start;document.onvisibilitychange=()=>{if(document.hidden&&run&&!paused)toggle()};
-let drag;cv.onpointerdown=e=>{drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
-cv.onpointermove=e=>{if(!drag||!run||paused)return;let f=390/cv.clientWidth;p.x=Math.max(20,Math.min(370,p.x+(e.clientX-drag.clientX)*f));p.y=Math.max(85,Math.min(750,p.y+(e.clientY-drag.clientY)*f));drag=e};
+let drag;cv.onpointerdown=e=>{if(drag||!run||paused||e.button!==0)return;drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null};
+window.addEventListener('blur',()=>{drag=null});
+cv.onpointermove=e=>{if(!drag||drag.pointerId!==e.pointerId||!run||paused)return;let f=390/cv.clientWidth;p.x=Math.max(20,Math.min(370,p.x+(e.clientX-drag.clientX)*f));p.y=Math.max(85,Math.min(750,p.y+(e.clientY-drag.clientY)*f));drag=e};
 function hit(){if(!run||inv>0)return;inv=1.6;if(--life<=0)finish('Uçuş bitti')}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function kill(a){a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
@@ -99,7 +100,7 @@ function tick(d){
  let ix=Math.floor(time/2.5),id=preview[ix];
  if(ix===cycle&&time%2.5>=1.15){bursts.push({x:195,y:390,k:id>=16?0:id,skin:id>=16?id:undefined,t:0});cycle++}
  return}
-time+=d;inv-=d;fire-=d;const ed=d;spawn-=d;
+time+=d;inv-=d;fire=drag?fire-d:Math.max(0,fire-d);const ed=d;spawn-=d;
 moveBird(d);if(!gem&&time>=nextGem){gem={x:55+Math.random()*280,y:80};nextGem=time+(trial?13:26)}
 if(!boss&&!trial){
 let g=gates[gate]||[7000+3000*(gate-6),840+240*(gate-6),9+(gate-6)%3];
@@ -108,7 +109,7 @@ if(!boss&&spawn<=0){
 let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max):0;
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
 add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
-if(fire<=0)fireGuns()
+if(drag&&fire<=0)fireGuns()
 if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;giftEnd=time+10;volley=0;gem=null}else if(gem.y>810)gem=null}
 for(let a of objects){
 let k=a.k,b=a===boss;a.age+=ed;a.timer-=ed;
@@ -128,11 +129,29 @@ p.ox=p.x;p.oy=p.y;objects=objects.filter(a=>!a.dead);shots=shots.filter(s=>s.y>0
 rings=rings.filter(r=>(r.t+=d)<.48);ageFX(d)}
 function sprite(k,x,y,w,rot=0,ctx=c){let i=art[k],h=w*i.height/i.width;ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(i,-w/2,-h/2,w,h);ctx.restore()}
 function label(t,x,y,size=14,color='white'){c.fillStyle=color;c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillText(t,x,y)}
+function keySheet(im,frames){
+ const size=frames===1?96:88,el=buffer(frames*size,size),g=el.getContext('2d');
+ g.drawImage(im,0,0,el.width,size);
+ const pixels=g.getImageData(0,0,el.width,size),data=pixels.data;
+ for(let i=0;i<data.length;i+=4){
+ const v=Math.max(data[i],data[i+1],data[i+2]);
+ if(v<60)data[i+3]*=Math.max(0,(v-29)/31)
+ }
+ g.putImageData(pixels,0,0);return el
+}
 function drawDrone(a){
  const img=art[a.skin], frames=[85,60,60,60][a.skin-16], w=Math.floor(img.width/frames);
  const frame=Math.floor(a.age*(a.skin===19?12.5:50))%frames;
- c.save();c.globalCompositeOperation='screen';
- c.drawImage(img,frame*w,0,w,img.height,a.x-25,a.y-25,50,50);
+ c.save();
+ if(a.skin===18){
+ c.globalAlpha=.76+.18*Math.sin(a.age*5);
+ effect('greenCone',124,a.x,a.y+51,0,g=>{
+ const glow=g.createLinearGradient(0,-45,0,45);
+ glow.addColorStop(0,'#91ffbd93');glow.addColorStop(.45,'#3aff953b');glow.addColorStop(1,'#22ff7700');
+ g.fillStyle=glow;g.beginPath();g.moveTo(-6,-45);g.lineTo(6,-45);g.lineTo(35,45);g.lineTo(-35,45);g.fill()
+ });c.globalAlpha=1}
+ const size=a.skin<=17?64:56;
+ c.drawImage(img,frame*w,0,w,img.height,a.x-size/2,a.y-size/2,size,size);
  c.restore()
 }
 let shipId=12;
@@ -252,11 +271,11 @@ function jewel(x,y,t){
 }
 let bird=null,nextBird=12;
 const birdImage=new Image();
-birdImage.src='yc3ku6.jpg';
+let birdSprite;birdImage.onload=()=>{birdSprite=keySheet(birdImage,1)};birdImage.src='yc3ku6.jpg';
 function drawBird(x,y){
- c.save();c.globalCompositeOperation='screen';
- if(birdImage.naturalWidth)c.drawImage(birdImage,x-17,y-17,34,34);else label('🦚',x,y+8,25);
- c.restore();label('+',x+14,y-8,15,'#8affaa')
+ c.save();
+ if(birdSprite)c.drawImage(birdSprite,x-17,y-17,34,34);else label('🦚',x,y+8,25);
+ c.restore()
 }
 function moveBird(d){
  if(time>=nextBird){
@@ -287,10 +306,10 @@ for(const s of shots){
  if(time<giftEnd){label(gifts[gift]+' • '+Math.ceil(giftEnd-time)+' sn',195,92,14,'#76ffdc');c.fillStyle='#62ffda';c.fillRect(130,98,130*(giftEnd-time)/10,2)}
  for(const s of red)laser(s,false);
 bursts.forEach(boom);
-if(bird)drawBird(bird.x,bird.y);if(gem)jewel(gem.x,gem.y,t);if(inv<=0||Math.floor(t*12)%2){sprite(shipId,p.x,p.y,49)}
+if(bird)drawBird(bird.x,bird.y);if(gem)jewel(gem.x,gem.y,t);if(inv<=0||Math.floor(t*12)%2){sprite(shipId,p.x,p.y,shipId===12?61:49)}
 label('SKOR  '+score,70,30,16,'#65ffce');label(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),193,30);label('♥'.repeat(life),290,30,18,'#ff6787');
 if(boss){c.fillStyle='#fa4968';c.fillRect(45,64,300*boss.h/hp[boss.k],4);label(names[boss.k],195,57)}
 if(t<until)label(msg,195,320,22);if(paused)label('DURAKLATILDI',195,400,22)}
 function loop(now){if(!paused){if(run){let dt=Math.max(0,Math.min(.15,(now-last)/1000));while(dt>0&&run){const step=Math.min(dt,.016);tick(step);dt-=step}}draw(run?time:now/1000)}last=now;requestAnimationFrame(loop)}
-Promise.all(files.map((src,i)=>new Promise((ok,no)=>{if(!src)return ok();let im=art[i]=new Image;im.onload=()=>{art[i]=shrink(im,i);ok()};im.onerror=()=>no(src);im.src=src}))).then(()=>{prep();$('#hero').src=files[shipId];go.disabled=false;go.textContent='Uçuşa başla';requestAnimationFrame(loop)}).catch(src=>go.textContent='Eksik dosya • '+src)
+Promise.all(files.map((src,i)=>new Promise((ok,no)=>{if(!src)return ok();let im=art[i]=new Image;im.onload=()=>{art[i]=i>=16&&i<=19?keySheet(im,i===16?85:60):shrink(im,i);ok()};im.onerror=()=>no(src);im.src=src}))).then(()=>{prep();$('#hero').src=files[shipId];go.disabled=false;go.textContent='Uçuşa başla';requestAnimationFrame(loop)}).catch(src=>go.textContent='Eksik dosya • '+src)
 </script></html>
