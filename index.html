@@ -24,8 +24,11 @@ h2{font-size:6cqw;margin:0}#stage{position:relative;height:47cqw;width:100%;disp
 article{position:absolute;inset:0;background:#040b1bf7;padding:8cqw;z-index:4;display:flex;flex-direction:column;justify-content:center;gap:5cqw}
 article div{padding:4cqw;background:#14233a;border-radius:3cqw;text-align:left;line-height:2}
 [hidden]{display:none!important}
+#audioBtn{display:none!important}#hero.locked,#strip .locked img{filter:brightness(0) drop-shadow(0 0 2px #73dbff) drop-shadow(0 0 8px #429fff70)}
+#strip .locked{position:relative}#strip .locked:after{content:'🔒';position:absolute;right:2px;bottom:2px;font-size:3cqw}
+#choose:disabled,#go:disabled{background:#16273c;color:#adc0d3;box-shadow:none}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button id=audioBtn aria-label="Ses aç veya kapat">🔊</button><section>
-<header><b>◈ BPC　/　16</b><span id=best></span></header>
+<header><b>◈ BPC　/　17</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
 <div id=stage><button id=prev aria-label="Önceki gemi">‹</button><img id=hero alt=""><button id=next aria-label="Sonraki gemi">›</button></div>
 <h2 id=name>BPC Mini</h2>
@@ -36,9 +39,9 @@ article div{padding:4cqw;background:#14233a;border-radius:3cqw;text-align:left;l
 <button id=go disabled>Yükleniyor…</button>
 <button id=garage>Hangar　 ·　 5 gemi</button>
 <nav><button id=rank>Sıralama</button><button id=rewards>Ödüller</button><button id=settings>Ayarlar</button></nav>
-<select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option><option>Uzay ve patlama testi</option></select>
+<select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option><option>Uzay ve patlama testi</option><option>Lav kalkanı testi</option></select>
 </div><article hidden><small> BPC SPACE </small><h2 id=title></h2><div id=body></div>
-<div id=opts hidden><label><input type=checkbox id=snd checked> Ses efektleri</label><br><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></div>
+<div id=opts hidden><label><input type=checkbox id=snd checked> Ses efektleri</label><br><label><input type=checkbox checked id=fx> Scout dalgasını göster</label><br><label><input type=checkbox id=demo> Test için tüm gemileri aç</label></div>
 <button id=close>Ana menü</button></article></section>
 <button id=exit hidden style="position:absolute;top:13%;left:20%;width:60%">Ana menüye dön</button></main>
 <script>
@@ -134,11 +137,12 @@ function crossed(x,y,X,Y){
  for(let i=0;i<=n;i++)if(touches(x+(X-x)*i/n,y+(Y-y)*i/n))return true;
  return false
 }
-function start(){unlock();drag=null;
+let lava=[],shieldEnd=0;
+function start(){if(!loaded||!opened(focusShip))return;shipId=fleet[focusShip];lava=[];shieldEnd=0;unlock();drag=null;
 gift=-1;volley=0;
 bird=null;nextBird=12;run=true;paused=false;trial=mode.selectedIndex;nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
 menu.hidden=true;pauseBtn.hidden=false;pauseBtn.textContent='Ⅱ';last=performance.now();
-if(trial===1)add(1,100,100);victory=0;if(trial>=2&&trial<=4)add(7+trial);
+if(trial===6){add(7,195,220);spawn=4;nextGem=Infinity}if(trial===1)add(1,100,100);victory=0;if(trial>=2&&trial<=4)add(7+trial);
 }
 function finish(reason){if(!trial&&score>record){record=score;savePref('best',score);$('#best').textContent='REKOR  '+score}drag=null;run=false;menu.hidden=false;pauseBtn.hidden=true;$('#info').textContent=reason+' • '+score+' puan • '+Math.floor(time)+' sn';go.textContent='Tekrar oyna'}
 function toggle(){drag=null;paused=!paused;$("#exit").hidden=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';last=performance.now()}
@@ -146,16 +150,16 @@ pauseBtn.onclick=toggle;go.onclick=start;document.onvisibilitychange=()=>{if(doc
 let drag;cv.onpointerdown=e=>{if(drag||!run||paused||e.button!==0)return;drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null};
 window.addEventListener('blur',()=>{drag=null});
 cv.onpointermove=e=>{if(!drag||drag.pointerId!==e.pointerId||!run||paused)return;let f=390/cv.clientWidth;p.x=Math.max(20,Math.min(370,p.x+(e.clientX-drag.clientX)*f));p.y=Math.max(85,Math.min(750,p.y+(e.clientY-drag.clientY)*f));drag=e};
-function hit(){if(!run||inv>0)return;inv=1.6;blast(0);if(--life<=0)finish('Uçuş bitti')}
+function hit(){if(!run||inv>0||time<shieldEnd)return;inv=1.6;blast(0);if(--life<=0)finish('Uçuş bitti')}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function blast(k,skin){
  if(k>=9&&k<=11&&samples['boss-explosion'])return sound('boss-explosion');
- const key=skin===16||skin===17?'boom':'boom_one';
+ const key='boom_one';
  const clip=samples[key]?key:(key==='boom'?'boom_one':'boom');
  sound(clip);
  if(k>=9&&k<=11)sound(clip,.32)
 }
-function kill(a){if(a.dead)return;blast(a.k,a.skin);a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
+function kill(a){if(a.dead)return;blast(a.k,a.skin);a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===7)lava.push({x:a.x,y:a.y});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
 if(a===boss){boss=null;red=[];spawn=2;if(trial>=2)victory=1.35}}
 let victory=0;
 const preview=[16,17,18,19,1,2,3,4,9,10,11],tags=['Kırmızı UFO','Gri UFO','Yeşil gemi','Kırmızı gemi','Scout','Stinger','Crusher','Warden','Iron Hydra','Leviathan','Void Emperor'];
@@ -170,6 +174,11 @@ function tick(d){
  if(ix===cycle&&time%2.5>=1.15){bursts.push({x:195,y:390,k:id>=16?0:id,skin:id>=16?id:undefined,t:0});blast(id,id);cycle++}
  return}
 time+=d;inv-=d;fire=drag?fire-d:Math.max(0,fire-d);const ed=d;spawn-=d;
+for(let i=lava.length-1;i>=0;i--){
+ const a=lava[i];a.y+=108*d;
+ if(dist(a,p)<31){shieldEnd=time+10;sound('gem');lava.splice(i,1)}
+ else if(a.y>810)lava.splice(i,1)
+}
 moveBird(d);if(!gem&&time>=nextGem){gem={x:55+Math.random()*280,y:80};nextGem=time+(trial?13:26)}
 if(!boss&&!trial){
 let g=gates[gate]||[7000+3000*(gate-6),840+240*(gate-6),9+(gate-6)%3];
@@ -177,7 +186,7 @@ if(score>=g[0]&&time>=g[1]){gate++;add(g[2]);title(names[g[2]])}}
 if(!boss&&spawn<=0){
 let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max):0;
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
-add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
+if(trial===6&&time>=nextRock){k=7;nextRock=time+12}add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
 if(drag&&fire<=0)fireGuns()
 if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;sound("gem");giftEnd=time+10;volley=0;gem=null}else if(gem.y>810)gem=null}
 for(let a of objects){
@@ -193,7 +202,7 @@ if(a.y>820)a.dead=true;
 if(dist(a,p)<a.r+9){hit();if(!b)a.dead=true}
 }
 for(let s of shots){advance(s,d);for(let a of objects)if(!a.dead&&!(a===boss&&a.age<1.4)&&dist(s,a)<a.r+(a.k<5?6:3)){s.y=-100;impact(s,a);break}}
-for(let s of red){let x=s.x-p.ox,y=s.y-p.oy;s.y+=s.vy*ed;s.x+=s.vx*ed;if(crossed(x,y,s.x-p.x,s.y-p.y)){hit();s.y=900}}
+for(let s of red){let x=s.x-p.ox,y=s.y-p.oy;s.y+=s.vy*ed;s.x+=s.vx*ed;if(time<shieldEnd&&dist(s,p)<39||crossed(x,y,s.x-p.x,s.y-p.y)){hit();s.y=900}}
 p.ox=p.x;p.oy=p.y;objects=objects.filter(a=>!a.dead);shots=shots.filter(s=>s.y>0);red=red.filter(s=>s.y<800&&s.y>0&&s.x>0&&s.x<390);
 rings=rings.filter(r=>(r.t+=d)<.48);ageFX(d)}
 function sprite(k,x,y,w,rot=0,ctx=c){let i=art[k],h=w*i.height/i.width;ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(i,-w/2,-h/2,w,h);ctx.restore()}
@@ -222,33 +231,42 @@ const fleet=[12,20,21,22,23],models=['BPC Mini','Emerald X','Blue Phantom','Red 
 function readPref(k){try{return localStorage.getItem('bpc16.'+k)}catch{return null}}
 function savePref(k,v){try{localStorage.setItem('bpc16.'+k,v)}catch{}}
 let chosen=Math.max(0,fleet.indexOf(+readPref('ship'))),focusShip=chosen,record=+readPref('best')||0;
+const opened=i=>i===0||$('#demo').checked;
+if(!opened(chosen))chosen=focusShip=0;
 shipId=fleet[chosen];audible=readPref('sound')!=='off';fx.checked=readPref('wave')!=='off';
 function sync(){soundButton.textContent=audible?'🔊':'🔇';$('#snd').checked=audible;savePref('sound',audible?'on':'off')}
 sync();soundButton.addEventListener('click',sync);$('#snd').onchange=()=>soundButton.click();fx.onchange=()=>savePref('wave',fx.checked?'on':'off');
 function showShip(i){
  focusShip=(i+5)%5;const j=focusShip;
+ const locked=!opened(j);
+ $('#hero').classList.toggle('locked',locked);
+ $('#choose').disabled=locked;$('#choose').textContent=locked?'Kilitli':'Gemiyi seç';
+ go.disabled=locked||!loaded; if(loaded)go.textContent=locked?'Kilitli':'OYNA';
  $('#best').textContent='REKOR  '+record;
  $('#hero').src=art[fleet[j]]?.toDataURL?.()||files[fleet[j]];
  $('#name').textContent=models[j];
  $('#info').textContent=$('#home').hidden?gifts.slice(j*2,j*2+2).join('  •  '):'Basılı tutarak ateş et, sürükleyerek hareket et.';
  $('#stats').innerHTML='<span>ATIŞ / SN<strong>'+(j?'6,25':'5')+'</strong></span><span>ÖZEL SİLAH<strong>10 sn</strong></span><span>KONTROL SÜRÜMÜ<strong>Ücretsiz</strong></span>';
- Array.from($('#strip').children).forEach((el,k)=>el.classList.toggle('active',j===k));
+ if(locked){$('#name').textContent='Kilitli gemi';$('#info').textContent='Bu geminin özellikleri kilidi açılınca görünür.';$('#stats').textContent='';}
+ Array.from($('#strip').children).forEach((el,k)=>{el.classList.toggle('active',j===k);el.classList.toggle('locked',!opened(k));el.firstChild.alt=opened(k)?models[k]:'Kilitli gemi '+(k+1)});
 }
 function garage(on){
  $('#home').hidden=on;for(let id of ['strip','stats','choose','back'])$('#'+id).hidden=!on;
  $('h1').innerHTML=on?'HANGAR':'BPC <em>SPACE</em>';showShip(chosen)
 }
-function readyMenu(){
+let loaded=false;
+$('#demo').onchange=()=>{if(!opened(chosen)){chosen=0;shipId=12;savePref('ship',12)}garage(false)};
+function readyMenu(){loaded=true;
  fleet.forEach((id,i)=>{const b=document.createElement('button'),im=new Image;im.src=art[id].toDataURL?.()||files[id];im.alt=models[i];b.append(im);b.onclick=()=>showShip(i);$('#strip').append(b)});
  garage(false)
 }
 $('#garage').onclick=()=>garage(true);$('#back').onclick=()=>garage(false);
-$('#choose').onclick=()=>{chosen=focusShip;shipId=fleet[chosen];savePref('ship',shipId);garage(false)};
-function cycleShip(d){showShip(focusShip+d);if(!$('#home').hidden)$('#choose').click()}
+$('#choose').onclick=()=>{if(!opened(focusShip))return;chosen=focusShip;shipId=fleet[chosen];savePref('ship',shipId);garage(false)};
+function cycleShip(d){showShip(focusShip+d);if(!$('#home').hidden&&opened(focusShip))$('#choose').click()}
 $('#prev').onclick=()=>cycleShip(-1);$('#next').onclick=()=>cycleShip(1);
 function panel(t,msg){$('article').hidden=false;$('#title').textContent=t;$('#body').hidden=!msg;$('#body').innerHTML=msg||'';$('#opts').hidden=!!msg}
 $('#rank').onclick=()=>panel('Haftalık sıralama','<em>ÖRNEK TABLO</em><br>🥇 Nova　 8.420<br>🥈 Atlas　 6.750<br>🥉 Vega　 5.100<br>Bu cihazdaki rekorun　'+record);
-$('#rewards').onclick=()=>panel('Ödüller','<em>ÖRNEK PROFİL</em><br>🥇 1　🥈 2　🥉 3<br>Ödül puanı　 450<br>Testte tüm gemiler açık. Gerçek puan kazanılmaz veya harcanmaz.');
+$('#rewards').onclick=()=>panel('Ödüller','<em>ÖRNEK PROFİL</em><br>🥇 1　🥈 2　🥉 3<br>Ödül puanı　 450<br>Kilitler ayarlardan denenebilir. Gerçek puan kazanılmaz veya harcanmaz.');
 $('#settings').onclick=()=>panel('Ayarlar');$('#close').onclick=()=>$('article').hidden=true;
 $('#exit').onclick=()=>{run=paused=false;drag=null;pauseBtn.hidden=$('#exit').hidden=true;menu.hidden=false;garage(false)};
 const bolts={
@@ -383,6 +401,21 @@ function moveBird(d){
  if(dist(bird,p)<28){sound("gem");if(life<5){life++;title('+1 CAN')}else{score=Math.min(score+2,!trial&&time<840?6995:Infinity);title('+2 PUAN')}bird=null}
  else if(bird.y>810)bird=null
 }
+function drawLava(a,t){
+ c.save();c.translate(a.x,a.y);c.rotate(t*1.8);
+ const g=c.createRadialGradient(0,0,1,0,0,27);g.addColorStop(0,'#ffdc77');g.addColorStop(.43,'#ff5c11c0');g.addColorStop(1,'#ff340000');c.fillStyle=g;c.fillRect(-27,-27,54,54);
+ c.beginPath();for(let i=0;i<7;i++){let u=i*Math.PI*2/7,r=[13,10,14,12,11,14,10][i];c.lineTo(r*Math.cos(u),r*Math.sin(u))}c.closePath();c.fillStyle='#8a2312';c.fill();c.strokeStyle='#ffb741';c.lineWidth=1.6;c.stroke();
+ c.clip();for(let i=0;i<4;i++){c.rotate(1.6);c.beginPath();c.moveTo(0,0);c.lineTo(5,-3);c.lineTo(8,0);c.lineTo(15,-4);c.stroke()}
+ c.fillStyle='#fff3a4';c.beginPath();c.arc(0,0,4+Math.sin(t*7),0,7);c.fill();c.restore()
+}
+function drawShield(t){
+ const left=shieldEnd-t;if(left<=0)return;
+ c.save();c.translate(p.x,p.y);c.rotate(t*1.5);c.globalAlpha=left<2?.7+.3*Math.sin(t*16):1;
+ const g=c.createRadialGradient(0,0,22,0,0,38);g.addColorStop(0,'#ff800000');g.addColorStop(1,'#ff7a1266');
+ c.fillStyle=g;c.strokeStyle='#ffb848';c.lineWidth=1.5;c.beginPath();c.arc(0,0,37,0,7);c.fill();c.stroke();
+ c.strokeStyle='#fff2ac';c.lineWidth=2.5;for(let i=0;i<6;i++){c.rotate(Math.PI/3);c.beginPath();c.arc(0,0,40,0,.48);c.stroke()}c.restore();
+ label('Kalkan · '+Math.ceil(left)+' sn',195,123,14,'#ffbd61')
+}
 function draw(t){
 c.fillStyle='#030613';c.fillRect(0,0,390,780);backdrop(t);
 for(let [x,y,r] of stars){c.fillStyle='#adcfff99';c.fillRect(x,(y+t*r*17)%780,r*.65,r*.65)}
@@ -401,7 +434,7 @@ for(const s of shots){
  if(time<giftEnd){label(gifts[gift]+' • '+Math.ceil(giftEnd-time)+' sn',195,92,14,'#76ffdc');c.fillStyle='#62ffda';c.fillRect(130,98,130*(giftEnd-time)/10,2)}
  for(const s of red)laser(s,false);
 bursts.forEach(boom);
-if(bird)drawBird(bird.x,bird.y);if(gem)jewel(gem.x,gem.y,t);if(inv<=0||Math.floor(t*12)%2){sprite(shipId,p.x,p.y,shipId===12?61:49)}
+for(const a of lava)drawLava(a,t);drawShield(t);if(bird)drawBird(bird.x,bird.y);if(gem)jewel(gem.x,gem.y,t);if(inv<=0||Math.floor(t*12)%2){sprite(shipId,p.x,p.y,shipId===12?61:49)}
 label('SKOR  '+score,70,30,16,'#65ffce');label(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),193,30);label('♥'.repeat(life),290,30,18,'#ff6787');
 if(boss){c.fillStyle='#fa4968';c.fillRect(45,64,300*boss.h/hp[boss.k],4);label(names[boss.k],195,57)}
 if(t<until)label(msg,195,320,22);if(paused)label('DURAKLATILDI',195,400,22)}
