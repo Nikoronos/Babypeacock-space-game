@@ -109,6 +109,11 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 #sample strong{display:block;font-size:8cqw;color:#75fadd}
 #medals{display:flex;justify-content:space-around;background:none;padding:3cqw 0;font-size:5cqw}
 #body p{margin:0;font-size:3.4cqw}
+#endTitle.won{color:#65ffe3;letter-spacing:.16em;text-shadow:0 0 12px #00dfcc99}
+#endTitle.won::before,#endTitle.won::after{content:'✦';color:#ffcf68;margin:0 10px}
+#wk-rem,.bpcReward{font-variant-numeric:tabular-nums}
+#bpc-list li.me .bpcReward{color:#65ffe3}
+#bpc-list li.me{background:linear-gradient(90deg,#ff536117,transparent)}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
@@ -255,6 +260,9 @@ function finish(reason){playArea.classList.remove('flight');
  if(!run)return;
  if(!trial&&score>record){record=score;savePref('best',score);$('#best').textContent='BEST  '+score}
  drag=null;run=false;pauseBtn.hidden=true;
+ const result=$('#endTitle');
+ result.classList.toggle('won',reason==='Victory');
+ result.textContent=reason==='Victory'?'VICTORY':reason==='Test complete'?tr('Test complete'):'Game Over';
  openResults(true);
 }
 function toggle(){drag=null;paused=!paused;$("#exit").hidden=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';last=performance.now()}
@@ -439,6 +447,7 @@ while(walk.nextNode()){
  const n=walk.currentNode,key=n.data.trim();
  if(Object.hasOwn(lex,key)&&!n.parentElement.closest('#go,#info,#choose'))labels.push([n,key,n.data]);
 }
+lex['Test complete']=['Test complete','Test tamamlandı','Test terminé','Teste concluído','Prueba completada'];
 lex.player=['Player ID','Oyuncu kodu','ID joueur','ID do jogador','ID de jugador'];
 const flags=[
  '<rect width="60" height="40" fill="#193575"/><path d="M0 0L60 40M60 0L0 40" stroke="white" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#df2042" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="white" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#df2042" stroke-width="8"/>',
@@ -626,7 +635,7 @@ function moveBird(d){
  if(life>=5){bird=null;return}
  if(time>=nextBird){
  nextBird=time+12;
- const chance=score<300?1:score<800?.4:score<1300?.1:score<1500?.05:.02;
+ const chance=score<300?1:score<800?.4:score<1500?.15:score<3500?.10:score<7000?.08:score<10000?.06:.05;
  if(!bird&&Math.random()<chance)bird={x:30+330*Math.random(),y:-20}
  }
  if(!bird)return;
@@ -747,18 +756,22 @@ const INSTANCE_URL="https://bpc-space-default-rtdb.europe-west1.firebasedatabase
 const app=getApps().length?getApps()[0]:initializeApp({databaseURL:INSTANCE_URL}); 
 const db=getDatabase(app); window.db=db;
 
-function getLondonNow(d=new Date()){ return new Date(d.toLocaleString("en-US", { timeZone: "Europe/London" })); }
-
-function weekKey(d=new Date()){
-  const now = getLondonNow(d);
-  const day = (now.getDay() + 6) % 7; 
-  const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - day); startOfWeek.setHours(0,0,0,0);
-  const startOfYear = getLondonNow(new Date(now.getFullYear(), 0, 1)); startOfYear.setHours(0,0,0,0);
-  const diff = startOfWeek - startOfYear;
-  const weekNumber = Math.floor(diff / (7*24*60*60*1000)) + 1;
-  return `${now.getFullYear()}-W${String(weekNumber).padStart(2,"0")}`;
+// Keep the original first-Monday numbering. A week belongs to its Monday.
+const london=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const DAY=86400000;
+function wall(ms){
+ const f={};for(const part of london.formatToParts(ms))if(part.type!=='literal')f[part.type]=Number(part.value);
+ return Date.UTC(f.year,f.month-1,f.day,f.hour,f.minute,f.second);
 }
-
+function weekInfo(ms=Date.now()){
+ const local=wall(ms),mon=Math.floor(local/DAY)*DAY-((new Date(local).getUTCDay()+6)%7)*DAY;
+ const year=new Date(mon).getUTCFullYear(),number=Math.floor((mon-Date.UTC(year,0,1))/(7*DAY))+1;
+ const key=year+'-W'+String(number).padStart(2,'0'),keys=[key];
+ if(new Date(mon+6*DAY).getUTCFullYear()!==year)keys.push((year+1)+'-W00');
+ const next=mon+7*DAY;
+ return {key,keys,end:next-(wall(next)-next)};
+}
+let boardRequest=0;
 function getFlagEmoji(c){if(!c)return"🏳️";const cp=c.toUpperCase().split('').map(char=>127397+char.charCodeAt());return String.fromCodePoint(...cp);}
 
 function getCountryCode(){
@@ -781,20 +794,18 @@ function getCountryCode(){
   }catch{return"TR";}
 }
 
-function getLondonNowCompat(){ return getLondonNow(new Date()); }
+
 
 const refCounter=ref(db,"stats/globalPlays"); const elGC=document.getElementById("globalCounter");
 const cached=Number(localStorage.getItem("bpc_global_plays"))||0; if(elGC)elGC.textContent=cached?cached.toLocaleString("en-US"):"…";
 onValue(refCounter,s=>{const v=Number(s.val()??0);if(elGC)elGC.textContent=v.toLocaleString("en-US");localStorage.setItem("bpc_global_plays",String(v));});
-async function getWeeklyTop10(wk=weekKey()){
-  const snap=await get(ref(db,`scoresWeekly/${wk}`));
-  const bestByCode={};
-  snap.forEach(ch=>{
+async function getWeeklyTop10(keys){
+  const bestByCode=Object.create(null);
+  const snapshots=await Promise.all(keys.map(key=>get(ref(db,'scoresWeekly/'+key))));
+  for(const snap of snapshots)snap.forEach(ch=>{
     const v=ch.val();
-    if(!v||typeof v.score!=="number") return;
-    if(!bestByCode[v.code] || v.score>bestByCode[v.code].score){
-      bestByCode[v.code]=v;
-    }
+    if(!v||typeof v.code!=='string'||!Number.isFinite(v.score))return;
+    if(!bestByCode[v.code]||v.score>bestByCode[v.code].score)bestByCode[v.code]=v;
   });
   return Object.values(bestByCode)
     .sort((a,b)=>b.score-a.score)
@@ -802,7 +813,7 @@ async function getWeeklyTop10(wk=weekKey()){
 }
 
 async function showWeeklyPanel(){
-  const wk=weekKey(new Date());
+  const request=++boardRequest, info=weekInfo(), wk=info.key;
   const me=localStorage.getItem("playerCode");
   const ol=document.getElementById("bpc-list");
   const box=document.getElementById("bpc-top10");
@@ -812,14 +823,15 @@ async function showWeeklyPanel(){
   if(window.bpcTimer) clearInterval(window.bpcTimer);
 
   function updateTimer(){
-    const now = getLondonNowCompat();
-    const target = new Date(now);
-    const day = target.getDay();
-    const daysUntilSunday = (7 - day) % 7;
-    target.setDate(now.getDate() + daysUntilSunday);
-    target.setHours(23, 59, 59, 999);
-    
-    const diff = target - now;
+    const diff=info.end-Date.now();
+    if(diff<=0){
+      clearInterval(window.bpcTimer);
+      if(!over.hidden){
+        ol.textContent=tr('Loading…');
+        showWeeklyPanel().catch(()=>ol.textContent=tr('Weekly rankings unavailable.'));
+      }
+      return;
+    }
     const remEl = document.getElementById("wk-rem");
     if(!remEl) return;
     if(diff<=0){ remEl.textContent=tr("Resetting..."); return; }
@@ -833,14 +845,16 @@ async function showWeeklyPanel(){
   updateTimer();
   window.bpcTimer=setInterval(updateTimer,1000);
 
-  const list=await getWeeklyTop10(wk);
+  const list=await getWeeklyTop10(info.keys);
+  if(request!==boardRequest||over.hidden)return;
   const medals = ["🥇","🥈","🥉"]; 
 
   if(ol){
     ol.innerHTML = list.length
       ? list.map((it,i)=>{
           const mine = it.code===me;
-          const flag = getFlagEmoji(it.country);
+          const flag = getFlagEmoji(/^[a-z]{2}$/i.test(it.country)?it.country:'');
+          const code=document.createElement('span');code.textContent=it.code;
           const medal = medals[i] || "";
           const reward=[100,75,50][i]??(i<5?30:i<10?20:10); 
           
@@ -848,7 +862,7 @@ async function showWeeklyPanel(){
           return `<li class="${mine?'me':''}">
             <div class="li-info">
               <span class="rank-num">${i+1}.</span>
-              ${flag} ${it.code} → ${it.score} ${tr("pts")}
+              ${flag} ${code.innerHTML} → ${it.score} ${tr("pts")}
             </div>
             <div class="li-medal">${medal}</div><span class="bpcReward">${reward} BPC</span>
           </li>`;
