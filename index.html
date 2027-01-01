@@ -55,13 +55,23 @@ objects=objects.filter(a=>!a.dead);shots=shots.filter(s=>s.y>0);red=red.filter(s
 rings=rings.filter(r=>(r.t+=d)<.48);bursts=bursts.filter(r=>(r.t+=d)<.38)}
 function sprite(k,x,y,w,rot=0){let i=art[k],h=w*i.height/i.width;c.save();c.translate(x,y);c.rotate(rot);c.drawImage(i,-w/2,-h/2,w,h);c.restore()}
 function label(t,x,y,size=14,color='white'){c.fillStyle=color;c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillText(t,x,y)}
+const drone=new Image();
+drone.src='ufo_red_sprite.png';
+function drawDrone(a){
+ const w=Math.floor(drone.naturalWidth/85);
+ if(!drone.complete||!w){sprite(2,a.x,a.y,36);return}
+ const frame=Math.floor(a.age*50)%85;
+ c.save();c.globalCompositeOperation='screen';
+ c.drawImage(drone,frame*w,0,w,drone.naturalHeight,a.x-19,a.y-19,38,38);
+ c.restore()
+}
 function draw(t){
 c.fillStyle='#030613';c.fillRect(0,0,390,780);c.globalAlpha=.29;sprite(14,35,290,560);sprite(15,340,200,180);c.globalAlpha=1;
 for(let [x,y,r] of stars){c.fillStyle='#adcfff99';c.fillRect(x,(y+t*r*17)%780,r*.65,r*.65)}
 if(!run)return;
 if(fx.checked)for(let a of rings){let u=a.t/.48;c.save();c.globalAlpha=.8*(1-u);c.strokeStyle='#65ff9a';c.lineWidth=2-u;c.shadowBlur=10;c.shadowColor='#00ff81';c.beginPath();c.ellipse(a.x,a.y,6+34*u,4+20*u,0,0,7);c.stroke();c.restore()}
 for(let a of objects){if(a===boss&&a.age<1.4)sprite(13,a.x,a.y,140*Math.sin(a.age*2.24),a.age*3);
-if(a.k===0){label('▼',a.x,a.y+9,28,'#ff6a86')}else sprite(a.k,a.x,a.y,a===boss?135*Math.min(1,a.age/1.4):a.k>=5?62:a.r*2.6,a.k>=5&&a.k<9?a.age:0)}
+if(a.k===0){drawDrone(a)}else sprite(a.k,a.x,a.y,a===boss?135*Math.min(1,a.age/1.4):a.k>=5?62:a.r*2.6,a.k>=5&&a.k<9?a.age:0)}
 for(let group of [shots,red]){c.fillStyle=c.shadowColor=group===shots?'#51ff97':'#ff434f';c.shadowBlur=9;for(let s of group)c.fillRect(s.x-2,s.y-5,4,11)}c.shadowBlur=0;
 for(let a of bursts){c.globalAlpha=1-a.t/.38;for(let i=0;i<19;i++){c.fillStyle=i%2?'#ff8943':'#ffdd8b';c.fillRect(a.x+Math.sin(i*5)*a.t*95,a.y+Math.cos(i*5)*a.t*95,4,4)}}c.globalAlpha=1;
 if(gem)label('◆',gem.x,gem.y,23,'#69ffbb');if(inv<=0||Math.floor(t*12)%2)sprite(12,p.x,p.y,49);
