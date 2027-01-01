@@ -180,7 +180,7 @@ function fireGuns(){
  const id=time<giftEnd?gift:-1;
  const gun=gunSounds[shipId]?.[id<0?0:1];
  sound(samples[gun]?gun:(id<0?'laser_one':'laser'));
- fire+=id<0?(shipId===12?.20:.16):[.32,.19,.18,.092,.18,.16,.26,.25,.36,.16][id];
+ fire+=id<0?1/specs[shipId].rate:[.32,.19,.18,.092,.18,.16,.26,.25,.36,.16][id];
  const shot=(v=0,x=0,damage=1,wave=0,col=null)=>shots.push({x:p.x+x,y:p.y-(shipId===12?22:18),v,damage,wave,col,id,age:0});
  const sign=volley++%2?1:-1;
  switch(id){
@@ -302,7 +302,7 @@ let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max)
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
 if(trial===6&&time>=nextRock){k=7;nextRock=time+12}add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
 if(drag&&fire<=0)fireGuns()
-if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;sound("gem");giftEnd=time+10;volley=0;gem=null}else if(gem.y>810)gem=null}
+if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;sound("gem");giftEnd=time+specs[shipId].duration;volley=0;gem=null}else if(gem.y>810)gem=null}
 for(let a of objects){
 let k=a.k,b=a===boss;a.age+=ed;a.timer-=ed;
 if(b){if(a.age<1.4)continue;a.x=195+116*Math.sin((a.age-1.4)*(k-8)*.52)}
@@ -343,6 +343,7 @@ function drawDrone(a){
 }
 let shipId=12;
 
+const specs={12:{rate:5.80,duration:10},20:{rate:5.95,duration:10.5},21:{rate:6.10,duration:11},22:{rate:6.25,duration:11.5},23:{rate:6.40,duration:12}};
 const fleet=[12,20,21,22,23],models=['BPC Mini','Emerald X','Blue Phantom','Red Titan','Peacock Elite'];
 function readPref(k){try{return localStorage.getItem('bpc16.'+k)}catch{return null}}
 function savePref(k,v){try{localStorage.setItem('bpc16.'+k,v)}catch{}}
@@ -399,7 +400,7 @@ function showShip(i){
  $('#hero').src=art[fleet[j]]?.toDataURL?.()||files[fleet[j]];
  $('#name').textContent=models[j];
  $('#info').textContent=($('#home').hidden||locked)?gifts.slice(j*2,j*2+2).map(tr).join('  •  '):tr('Hold to fire. Drag to move.');
- $('#stats').innerHTML='<span>'+tr('SHOTS / SEC')+'<strong>'+(j?(6.25).toLocaleString(locale):'5')+'</strong></span><span>'+tr('POWER-UP')+'<strong>10 '+(locale==='tr'?'sn':'s')+'</strong></span><span>'+tr('Price')+'<strong>'+(j?prices[j]+' BPC':tr('Free'))+'</strong></span>';
+ $('#stats').innerHTML='<span>'+tr('SHOTS / SEC')+'<strong>'+specs[fleet[j]].rate.toLocaleString(locale,{minimumFractionDigits:2})+'</strong></span><span>'+tr('POWER-UP')+'<strong>'+specs[fleet[j]].duration.toLocaleString(locale)+' '+(locale==='tr'?'sn':'s')+'</strong></span><span>'+tr('Price')+'<strong>'+(j?prices[j]+' BPC':tr('Free'))+'</strong></span>';
  Array.from($('#strip').children).forEach((el,k)=>{el.classList.toggle('active',j===k);el.classList.toggle('locked',!opened(k));el.firstChild.alt=models[k]});
 }
 function garage(on){
@@ -555,7 +556,7 @@ function moveBird(d){
  }
  if(!bird)return;
  bird.y+=84*d;
- if(dist(bird,p)<28){sound("gem");life++;title(tr('+1 LIFE'));bird=null}
+ if(dist(bird,p)<28){sound("gem");life++;bird=null}
  else if(bird.y>810)bird=null
 }
 function drawLava(a,t){
@@ -580,7 +581,7 @@ function powerHUD(t){
   const color=shield?'#ffbe56':'#63ffe4';
   c.save();c.translate(x,24);
   c.fillStyle='#050d20ee';c.beginPath();c.roundRect(-14,-13,52,26,12);c.fill();
-  c.strokeStyle=color;c.lineWidth=1.6;c.beginPath();c.arc(0,0,11,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,left/10));c.stroke();
+  c.strokeStyle=color;c.lineWidth=1.6;c.beginPath();c.arc(0,0,11,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,left/(shield?10:specs[shipId].duration)));c.stroke();
   if(shield){
    c.beginPath();c.moveTo(0,-7);c.lineTo(6,-4);c.quadraticCurveTo(6,4,0,7);c.quadraticCurveTo(-6,4,-6,-4);c.closePath();c.fillStyle='#c85a16';c.fill();c.stroke();
    c.fillStyle='#ffdc73';c.fillRect(-1,-4,2,8)
