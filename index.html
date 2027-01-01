@@ -66,7 +66,15 @@ article div{padding:4cqw;background:#14233a;border-radius:3cqw;text-align:left;l
 #gameOver.board{padding-top:15dvh;background:#020718cc}
 #gameOver.board #restart{display:none}
 #gameOver.board #mondayChampBox{display:none!important}
-#lang{display:block;padding:2cqw}nav button{padding:3cqw 1cqw}#opts{line-height:1.65}#endTitle{color:#64ffdf;font-weight:800;margin-bottom:5px}#gameOver.board #endTitle{display:none}#gameOver{padding-top:42dvh}</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button id=audioBtn aria-label="Toggle sound">🔊</button><section>
+#lang{display:block;padding:2cqw}nav button{padding:3cqw 1cqw}#opts{line-height:1.65}#endTitle{color:#64ffdf;font-weight:800;margin-bottom:5px}#gameOver.board #endTitle{display:none}#gameOver{padding-top:42dvh}html,body{overscroll-behavior:none}
+#gameOver{overflow:clip;height:100dvh;padding-bottom:max(6px,env(safe-area-inset-bottom));overscroll-behavior:none}
+#gameOver>.btn{padding:clamp(7px,1.75dvh,12px) 32px;font-size:clamp(14px,2.4dvh,16px)}
+#gameOver #bpc-top10{display:flex!important;flex-direction:column;flex:0 1 auto;min-height:0;margin-bottom:0;overflow:hidden}
+#gameOver #bpc-top10 ol{flex:1 1 auto;min-height:0;max-height:none;overflow:auto hidden;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain}
+#gameOver #bpc-top10 h4,#week-timer{flex:none}
+@media(max-height:540px){#gameOver .btn{padding:5px 16px;margin-bottom:3px}#gameOver #bpc-top10{padding:4px;margin-top:4px}#globalCounterBox{font-size:10px;margin-top:0}#endTitle{margin:0;font-size:13px}}
+@media(max-height:420px){#gameOver:not(.board){padding-top:40dvh}#gameOver #note,#note+br{display:none}#gameOver .btn{padding:3px 12px;font-size:12px}#week-timer,#bpc-top10 h4{margin:0;padding:0}}
+</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button id=audioBtn aria-label="Toggle sound">🔊</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
 <div id=stage><button id=prev aria-label="Previous ship">‹</button><img id=hero alt=""><button id=next aria-label="Next ship">›</button></div>
@@ -499,7 +507,22 @@ function drawShield(t){
  const g=c.createRadialGradient(0,0,22,0,0,38);g.addColorStop(0,'#ff800000');g.addColorStop(1,'#ff7a1266');
  c.fillStyle=g;c.strokeStyle='#ffb848';c.lineWidth=1.5;c.beginPath();c.arc(0,0,37,0,7);c.fill();c.stroke();
  c.strokeStyle='#fff2ac';c.lineWidth=2.5;for(let i=0;i<6;i++){c.rotate(Math.PI/3);c.beginPath();c.arc(0,0,40,0,.48);c.stroke()}c.restore();
- label(tr('Shield')+' · '+Math.ceil(left)+(locale==='tr'?' sn':' s'),195,123,14,'#52ffda')
+}
+function powerHUD(t){
+ let x=278;
+ for(const shield of [true,false]){
+  const left=(shield?shieldEnd:giftEnd)-t;
+  if(left<=0)continue;
+  const color=shield?'#ffbe56':'#63ffe4';
+  c.save();c.translate(x,24);
+  c.fillStyle='#050d20ee';c.beginPath();c.roundRect(-14,-13,52,26,12);c.fill();
+  c.strokeStyle=color;c.lineWidth=1.6;c.beginPath();c.arc(0,0,11,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,left/10));c.stroke();
+  if(shield){
+   c.beginPath();c.moveTo(0,-7);c.lineTo(6,-4);c.quadraticCurveTo(6,4,0,7);c.quadraticCurveTo(-6,4,-6,-4);c.closePath();c.fillStyle='#c85a16';c.fill();c.stroke();
+   c.fillStyle='#ffdc73';c.fillRect(-1,-4,2,8)
+  }else{c.save();c.scale(.44,.44);jewel(0,0,t);c.restore()}
+  label(Math.ceil(left),24,5,15,color);c.restore();x-=56
+ }
 }
 function draw(t){
 c.fillStyle='#030613';c.fillRect(0,0,390,780);backdrop(t);
@@ -516,11 +539,10 @@ for(const s of shots){
  if(s.col||s.id===6||s.id===4){effect(s.col||s.id,68,s.x,s.y,Math.atan2(s.v,610),c=>{c.fillStyle=c.shadowColor=s.col||(s.id===6?'#ff6332':'#34cfff');c.shadowBlur=14;
  const w=s.col?3:7;c.beginPath();c.ellipse(0,0,w,s.id===6?16:9,0,0,7);c.fill();c.fillStyle='white';c.beginPath();c.ellipse(0,0,w*.45,5,0,0,7);c.fill()})}
  else laser(s,true)}
- if(time<giftEnd){label(tr(gifts[gift])+' • '+Math.ceil(giftEnd-time)+(locale==='tr'?' sn':' s'),195,92,14,'#76ffdc');c.fillStyle='#62ffda';c.fillRect(130,98,130*(giftEnd-time)/10,2)}
  for(const s of red)laser(s,false);
 bursts.forEach(boom);
 for(const a of lava)drawLava(a,t);drawShield(t);if(bird)drawBird(bird.x,bird.y);if(gem)jewel(gem.x,gem.y,t);if(inv<=0||Math.floor(t*12)%2){sprite(shipId,p.x,p.y,shipId===12?61:49)}
-label('Babypeacock',82,18,13);label(tr('SCORE')+'  '+score,82,39,15,'#65ffce');label('♥'.repeat(life),290,30,18,'#ff6787');
+label('Babypeacock',82,18,13);label(tr('SCORE')+'  '+score,82,39,15,'#65ffce');powerHUD(t);label('♥'.repeat(life),353,30,17,'#ff6787');
 if(boss){c.fillStyle='#fa4968';c.fillRect(45,64,300*boss.h/hp[boss.k],4);label(names[boss.k],195,57)}
 if(t<until)label(msg,195,320,22);if(paused)label(tr('PAUSED'),195,400,22)}
 function loop(now){if(!paused){if(run){let dt=Math.max(0,Math.min(.15,(now-last)/1000));while(dt>0&&run){const step=Math.min(dt,.016);tick(step);dt-=step}}draw(run?time:now/1000);if(ended)renderFinalScore(now)}last=now;requestAnimationFrame(loop)}
@@ -698,4 +720,3 @@ window.showWeeklyPanel=showWeeklyPanel;
 </script>
 </body>
 </html>
-
