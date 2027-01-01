@@ -3,14 +3,14 @@
 *{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;top:1%;right:2%;width:12%;padding:8px} [hidden]{display:none}img{width:24%}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Gemiyi sürükle. Ateş otomatik.<br>Yeşil halkalar zararsız.</p><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
 <script>
-const files=["", "enemy-scout.png", "enemy-stinger.png", "enemy-crusher.png", "enemy-warden.png", "asteroid-rock.png", "asteroid-iron.png", "asteroid-lava.png", "asteroid-crystal.png", "boss-iron-hydra.png", "boss-leviathan.png", "boss-void-emperor.png", "emerald-x.png", "boss-portal.png", "nebula-purple.png", "planet-ringed.png"], art={}, $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),menu=$('section'),pauseBtn=$('#pause'),go=$('#go'),mode=$('#mode'),fx=$('#fx');
+const files=["", "enemy-scout.png", "enemy-stinger.png", "enemy-crusher.png", "enemy-warden.png", "asteroid-rock.png", "asteroid-iron.png", "asteroid-lava.png", "asteroid-crystal.png", "boss-iron-hydra.png", "boss-leviathan.png", "boss-void-emperor.png", "img/player/bpc_mini.png", "boss-portal.png", "nebula-purple.png", "planet-ringed.png","ufo_red_sprite.png","ufo_gray_sprite.png","bpc_enemy_green_sprite.png","bpc_enemy_red_sprite.png"], art={}, $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),menu=$('section'),pauseBtn=$('#pause'),go=$('#go'),mode=$('#mode'),fx=$('#fx');
 c.scale(2,2);
 const names=['Drone','Scout','Stinger','Crusher','Warden','Kaya','Demir','Lav','Kristal','Iron Hydra','Leviathan','Void Emperor'],hp=[1,2,3,6,8,2,5,3,4,100,250,500],points=[5,10,15,25,35,5,10,10,15,150,350,700],gates=[[250,45,1],[600,90,2],[1000,150,3],[1500,240,9],[2200,300,4],[3500,480,10],[7000,840,11]];
 const stars=Array.from({length:130},()=>[Math.random()*390,Math.random()*780,Math.random()*2+.4]);
 let run=false,paused=false,score,time,life,inv,p,objects,shots,red,rings,bursts,boss,gate,spawn,fire,last,trial,msg,until,nextRock,cycle,gem,triple;
 function title(s){msg=s;until=time+1.8}
 function add(k,x=30+Math.random()*330,y=-30){
-let b=k>=9,a={k,x,y,base:x,r:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};objects.push(a);
+let b=k>=9,a={k,x,y,base:x,r:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};if(k===0)a.skin=16+Math.floor(Math.random()*(time<10?2:time<25?3:4));objects.push(a);
 if(b){boss=a;objects=[a];red=[];shots=[];a.x=195;a.y=145;title(names[k])}return a}
 function start(){
 run=true;paused=false;trial=mode.selectedIndex;score=time=inv=gate=fire=cycle=until=triple=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
@@ -32,7 +32,7 @@ if(!boss&&!trial){
 let g=gates[gate]||[7000+3000*(gate-6),840+240*(gate-6),9+(gate-6)%3];
 if(score>=g[0]&&time>=g[1]){gate++;add(g[2]);title(names[g[2]])}}
 if(!boss&&spawn<=0){
-let max=gate>=5?4:Math.min(3,gate),k=trial?1:Math.floor(Math.random()*(max+1));
+let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max):0;
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
 add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
 if(fire<=0){fire=.16;for(let v of triple>time?[-95,0,95]:[0])shots.push({x:p.x,y:p.y-18,v})}
@@ -55,15 +55,23 @@ objects=objects.filter(a=>!a.dead);shots=shots.filter(s=>s.y>0);red=red.filter(s
 rings=rings.filter(r=>(r.t+=d)<.48);bursts=bursts.filter(r=>(r.t+=d)<.38)}
 function sprite(k,x,y,w,rot=0){let i=art[k],h=w*i.height/i.width;c.save();c.translate(x,y);c.rotate(rot);c.drawImage(i,-w/2,-h/2,w,h);c.restore()}
 function label(t,x,y,size=14,color='white'){c.fillStyle=color;c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillText(t,x,y)}
-const drone=new Image();
-drone.src='ufo_red_sprite.png';
 function drawDrone(a){
- const w=Math.floor(drone.naturalWidth/85);
- if(!drone.complete||!w){sprite(2,a.x,a.y,36);return}
- const frame=Math.floor(a.age*50)%85;
+ const img=art[a.skin], frames=[85,60,60,60][a.skin-16], w=Math.floor(img.width/frames);
+ const frame=Math.floor(a.age*(a.skin===19?12.5:50))%frames;
  c.save();c.globalCompositeOperation='screen';
- c.drawImage(drone,frame*w,0,w,drone.naturalHeight,a.x-19,a.y-19,38,38);
+ c.drawImage(img,frame*w,0,w,img.height,a.x-20,a.y-20,40,40);
  c.restore()
+}
+function laser(s,player){
+ const color=player?'#00ff89':'#ff2649';
+ c.save();c.translate(s.x,s.y);c.rotate(player?Math.atan2(s.v,610):Math.atan2(s.vx,-s.vy));
+ c.globalCompositeOperation='lighter';
+ const len=player?25:17;
+ const tail=c.createLinearGradient(0,-6,0,len);
+ tail.addColorStop(0,color);tail.addColorStop(.32,color);tail.addColorStop(1,color+'00');
+ c.shadowColor=color;c.shadowBlur=12;c.fillStyle=tail;
+ c.beginPath();c.moveTo(0,-8);c.bezierCurveTo(7,0,2,5,0,len);c.bezierCurveTo(-2,5,-7,0,0,-8);c.fill();
+ c.fillStyle=player?'#eafffa':'#fff1ca';c.beginPath();c.ellipse(0,0,1.55,5.7,0,0,Math.PI*2);c.fill();c.restore()
 }
 function draw(t){
 c.fillStyle='#030613';c.fillRect(0,0,390,780);c.globalAlpha=.29;sprite(14,35,290,560);sprite(15,340,200,180);c.globalAlpha=1;
@@ -72,12 +80,12 @@ if(!run)return;
 if(fx.checked)for(let a of rings){let u=a.t/.48;c.save();c.globalAlpha=.8*(1-u);c.strokeStyle='#65ff9a';c.lineWidth=2-u;c.shadowBlur=10;c.shadowColor='#00ff81';c.beginPath();c.ellipse(a.x,a.y,6+34*u,4+20*u,0,0,7);c.stroke();c.restore()}
 for(let a of objects){if(a===boss&&a.age<1.4)sprite(13,a.x,a.y,140*Math.sin(a.age*2.24),a.age*3);
 if(a.k===0){drawDrone(a)}else sprite(a.k,a.x,a.y,a===boss?135*Math.min(1,a.age/1.4):a.k>=5?62:a.r*2.6,a.k>=5&&a.k<9?a.age:0)}
-for(let group of [shots,red]){c.fillStyle=c.shadowColor=group===shots?'#51ff97':'#ff434f';c.shadowBlur=9;for(let s of group)c.fillRect(s.x-2,s.y-5,4,11)}c.shadowBlur=0;
+for(const s of shots)laser(s,true);for(const s of red)laser(s,false);
 for(let a of bursts){c.globalAlpha=1-a.t/.38;for(let i=0;i<19;i++){c.fillStyle=i%2?'#ff8943':'#ffdd8b';c.fillRect(a.x+Math.sin(i*5)*a.t*95,a.y+Math.cos(i*5)*a.t*95,4,4)}}c.globalAlpha=1;
-if(gem)label('◆',gem.x,gem.y,23,'#69ffbb');if(inv<=0||Math.floor(t*12)%2)sprite(12,p.x,p.y,49);
+if(gem)label('◆',gem.x,gem.y,23,'#69ffbb');if(inv<=0||Math.floor(t*12)%2){c.save();c.globalCompositeOperation='screen';sprite(12,p.x,p.y,49);c.restore()}
 label('SKOR  '+score,70,30,16,'#65ffce');label(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),193,30);label('♥'.repeat(life),290,30,18,'#ff6787');
 if(boss){c.fillStyle='#fa4968';c.fillRect(45,64,300*boss.h/hp[boss.k],4);label(names[boss.k],195,57)}
 if(t<until)label(msg,195,320,22);if(paused)label('DURAKLATILDI',195,400,22)}
 function loop(now){if(!paused){if(run)tick(Math.min(.033,(now-last)/1000));draw(run?time:now/1000)}last=now;requestAnimationFrame(loop)}
-Promise.all(files.map((src,i)=>new Promise((ok,no)=>{if(!src)return ok();let im=art[i]=new Image;im.onload=ok;im.onerror=no;im.src=src}))).then(()=>{$('#hero').src=files[12];go.disabled=false;go.textContent='Uçuşa başla';requestAnimationFrame(loop)}).catch(()=>go.textContent='Görsel yüklenemedi')
+Promise.all(files.map((src,i)=>new Promise((ok,no)=>{if(!src)return ok();let im=art[i]=new Image;im.onload=ok;im.onerror=()=>no(src);im.src=src}))).then(()=>{$('#hero').src=files[12];go.disabled=false;go.textContent='Uçuşa başla';requestAnimationFrame(loop)}).catch(src=>go.textContent='Eksik dosya • '+src)
 </script></html>
