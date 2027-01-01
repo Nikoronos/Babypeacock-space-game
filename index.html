@@ -84,6 +84,32 @@ html:fullscreen{background:#020410}
 #bpc-list .li-info{min-width:0;overflow-wrap:anywhere}
 #bpc-list .li-medal{margin-left:auto;min-width:1.35em;flex:none}
 .bpcReward{color:#54ffe0;font-size:clamp(11px,3.2vw,13px);font-weight:800;text-align:right;min-width:4.6em;white-space:nowrap;font-variant-numeric:tabular-nums}
+article{background:radial-gradient(ellipse at 85% 15%,#12306599,transparent 48%),linear-gradient(#03091d,#050b1d);padding:6cqw;gap:3cqw}
+article>small{font:bold 3cqw monospace;letter-spacing:1cqw}
+article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
+#opts,#body{padding:0;background:none;line-height:1.35}
+#opts br,#lang{display:none}
+#opts>label:first-child,.caption{display:block;font:700 3cqw system-ui;color:#98b6d7;letter-spacing:.5cqw;text-transform:uppercase;margin:1cqw 0 2cqw}
+#languages{background:none;padding:0;display:grid;gap:1.4cqw;margin-bottom:3cqw}
+#languages button{display:flex;align-items:center;text-align:left;gap:3cqw;background:linear-gradient(105deg,#152841,#0c162c);height:13cqw;padding:0 4cqw;color:#eef6ff;border-radius:2.7cqw;font-size:4cqw}
+#languages svg{width:9cqw;border-radius:1cqw;box-shadow:0 0 0 1px #ffffff25}
+#languages b{margin-left:auto;font:600 3cqw monospace;letter-spacing:.25cqw;color:#9cb2d0}
+#languages button:after{content:'';width:4.5cqw;height:4.5cqw;border:1px solid #527095;border-radius:50%;display:grid;place-items:center;font-size:3.2cqw}
+#languages [aria-pressed=true]{background:linear-gradient(110deg,#104947,#102638);border-color:#5ef7d4;box-shadow:0 0 12px #38fbd31a;color:#80ffe3}
+#languages [aria-pressed=true]:after{content:'✓';background:#62ffdc;color:#042032;border-color:#62ffdc}
+#opts label:not(:first-child){display:flex;align-items:center;justify-content:space-between;gap:2cqw;min-height:11cqw;border-top:1px solid #8db8ff26;cursor:pointer}
+#opts input{order:2;appearance:none;flex:none;border-radius:6cqw;background:#263b59;width:11cqw;height:6cqw;margin:0;padding:.8cqw}
+#opts input:before{content:'';display:block;width:4.4cqw;height:4.4cqw;border-radius:50%;background:white}
+#opts input:checked{background:#62ffdc}
+#opts input:checked:before{transform:translateX(5cqw);background:#09263a}
+#close{background:linear-gradient(100deg,#61f7d1,#68daff);color:#042132;font-weight:800}
+#pilot{display:flex;align-items:center;gap:4cqw;padding:5cqw;border:1px solid #57dac999;background:radial-gradient(circle at 15% 45%,#19cfa83a,transparent 45%),repeating-linear-gradient(-50deg,transparent 0 9px,#ffffff05 9px 10px),#101e37}
+#pilot img{width:20cqw;height:20cqw;object-fit:contain;filter:drop-shadow(0 0 8px #4ceed28c)}
+#pilot strong{font:bold 5.7cqw monospace;color:#71ffde;letter-spacing:.18cqw}
+#sample{margin:5cqw 0;background:#0d192ee6;border:1px solid #314765;text-align:center}
+#sample strong{display:block;font-size:8cqw;color:#75fadd}
+#medals{display:flex;justify-content:space-around;background:none;padding:3cqw 0;font-size:5cqw}
+#body p{margin:0;font-size:3.4cqw}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button id=audioBtn aria-label="Toggle sound">🔊</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
@@ -98,7 +124,7 @@ html:fullscreen{background:#020410}
 <nav><button id=rank>Top 20</button><button id=rewards>Rewards</button><button id=settings>Settings</button></nav>
 <select id=mode><option>Normal game · Unranked</option><option>Scout • wave test</option><option>Iron Hydra • easy</option><option>Leviathan • hard</option><option>Void Emperor • very hard</option><option>Space and explosion test</option><option>Lava shield test</option></select>
 </div><article hidden><small> BPC SPACE </small><h2 id=title></h2><div id=body></div>
-<div id=opts hidden><label for=lang>Language</label><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=snd checked> Sound effects</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
+<div id=opts hidden><label id=languageTitle>Language</label><div id=languages role=group aria-labelledby=languageTitle></div><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=snd checked> Sound effects</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
 <button id=close>Main Menu</button></article></section>
 <button id=exit hidden style="position:absolute;top:13%;left:20%;width:60%">Main Menu</button></main>  <div id="gameOver" hidden>
     <div id="mondayChampBox">
@@ -338,7 +364,23 @@ while(walk.nextNode()){
  const n=walk.currentNode,key=n.data.trim();
  if(Object.hasOwn(lex,key)&&!n.parentElement.closest('#go,#info,#choose'))labels.push([n,key,n.data]);
 }
+lex.player=['Player ID','Oyuncu kodu','ID joueur','ID do jogador','ID de jugador'];
+const flags=[
+ '<rect width="60" height="40" fill="#193575"/><path d="M0 0L60 40M60 0L0 40" stroke="white" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#df2042" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="white" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#df2042" stroke-width="8"/>',
+ '<path fill="#e30a17" d="M0 0H60V40H0z"/><circle cx="22" cy="20" r="11" fill="white"/><circle cx="25" cy="20" r="9" fill="#e30a17"/><path fill="white" d="M30 20l11-4-7 10V14l7 10z"/>',
+ '<path fill="#1945a2" d="M0 0h20v40H0z"/><path fill="white" d="M20 0h20v40H20z"/><path fill="#ef3647" d="M40 0h20v40H40z"/>',
+ '<path fill="#008346" d="M0 0h24v40H0z"/><path fill="#e52e34" d="M24 0h36v40H24z"/><circle cx="24" cy="20" r="10" fill="#ffcc32"/><path d="M18 14H30V22Q24 32 18 22z" fill="white" stroke="#c32734" stroke-width="3"/><circle cx="24" cy="19" r="2" fill="#1147af"/>',
+ '<path fill="#ca1937" d="M0 0h60v40H0z"/><path fill="#ffcb26" d="M0 10h60v20H0z"/><path d="M13 16h9v8q-5 5-9 0z" fill="#b12a2e" stroke="white"/><path d="M13 13h9" stroke="#b12a2e" stroke-width="3"/>'
+];
+codes.forEach((key,i)=>{
+ const btn=document.createElement('button');btn.lang=key;btn.dataset.code=key;
+ btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 60 40">'+flags[i]+'</svg>'+$('#lang').options[i].textContent+'<b>'+key.toUpperCase()+'</b>';
+ btn.onclick=()=>{applyLanguage(key);savePref('language',key)};
+ $('#languages').append(btn)
+});
 function applyLanguage(code){
+ for(const b of $('#languages').children)b.setAttribute('aria-pressed',String(b.dataset.code===(codes.includes(code)?code:'en')));
+
  locale=codes.includes(code)?code:'en';
  document.documentElement.lang=locale;$('#lang').value=locale;
  for(const [n,k,base] of labels)n.data=base.replace(k,tr(k));
@@ -376,7 +418,11 @@ function cycleShip(d){showShip(focusShip+d);if(!$('#home').hidden&&opened(focusS
 $('#prev').onclick=()=>cycleShip(-1);$('#next').onclick=()=>cycleShip(1);
 function panel(t,msg){$('article').hidden=false;$('#title').textContent=t;$('#body').hidden=!msg;$('#body').innerHTML=msg||'';$('#opts').hidden=!!msg}
 $('#rank').onclick=()=>openResults(false);
-$('#rewards').onclick=()=>panel(tr('Rewards'),'<em>'+tr('SAMPLE PROFILE')+'</em><br>🥇 1　🥈 2　🥉 3<br>450 BPC<br>Preview only. No points are earned or spent.');
+$('#rewards').onclick=()=>{
+ panel(tr('Rewards'),`<div id="pilot"><img alt=""><span><span class="caption">${tr('player')}</span><strong></strong></span></div>
+ <div id="sample"><span class="caption">${tr('SAMPLE PROFILE')}</span><strong>450 BPC</strong><div id="medals"><span>🥇 1</span><span>🥈 2</span><span>🥉 3</span></div><p>${tr('Preview only. No points are earned or spent.')}</p></div>`);
+ $('#pilot strong').textContent=myCode;$('#pilot img').src=art[shipId]?.toDataURL?.()||files[shipId]
+};
 $('#settings').onclick=()=>panel(tr('Settings'));$('#close').onclick=()=>$('article').hidden=true;
 $('#exit').onclick=()=>{playArea.classList.remove('flight');run=paused=false;drag=null;pauseBtn.hidden=$('#exit').hidden=true;menu.hidden=false;garage(false)};
 const bolts={
