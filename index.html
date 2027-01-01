@@ -143,7 +143,7 @@ function drawDrone(a){
  const img=art[a.skin], frames=[85,60,60,60][a.skin-16], w=Math.floor(img.width/frames);
  const frame=Math.floor(a.age*(a.skin===19?12.5:50))%frames;
  c.save();
- if(a.skin===18){
+ if(a.skin===17){
  c.globalAlpha=.76+.18*Math.sin(a.age*5);
  effect('greenCone',124,a.x,a.y+51,0,g=>{
  const glow=g.createLinearGradient(0,-45,0,45);
