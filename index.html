@@ -1,20 +1,48 @@
 <!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>BPC SPACE • Uçuş testi</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;top:1%;right:2%;width:12%;padding:8px} [hidden]{display:none}img{width:24%}
-#slow{position:absolute;bottom:2%;right:3%;width:auto;padding:8px 12px;font-size:12px;color:#99ecff;background:#061425ce}#slow:disabled{opacity:.75}</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><button hidden id=slow>Yavaşlat</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Gemiyi sürükle. Ateş otomatik.<br>Yeşil halkalar zararsız.</p><select id=ship aria-label="Deneme gemisi"><option value="12">Klasik • BPC Mini</option><option value="20">Emerald X</option><option value="21">Blue Phantom</option><option value="22">Red Titan</option><option value="23">Peacock Elite</option></select><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
+*{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:48px;height:44px;padding:6px;background:#132741aa} [hidden]{display:none}img{width:24%}
+</style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section><small>UÇUŞ TESTİ　 /　 2.0</small><h1>BPC SPACE</h1><img id=hero><p id=info>Gemiyi sürükle. Ateş otomatik.<br>Yeşil halkalar zararsız.</p><select id=ship aria-label="Deneme gemisi"><option value="12">Klasik • BPC Mini</option><option value="20">Emerald X</option><option value="21">Blue Phantom</option><option value="22">Red Titan</option><option value="23">Peacock Elite</option></select><select id=mode><option>Normal oyun</option><option>Scout • dalga testi</option><option>Iron Hydra • kolay</option><option>Leviathan • zor</option><option>Void Emperor • çok zor</option></select><button id=go disabled>Yükleniyor…</button><label><input type=checkbox checked id=fx> Scout dalgasını göster</label></section></main>
 <script>
 const files=["", "enemy-scout.png", "enemy-stinger.png", "enemy-crusher.png", "enemy-warden.png", "asteroid-rock.png", "asteroid-iron.png", "asteroid-lava.png", "asteroid-crystal.png", "boss-iron-hydra.png", "boss-leviathan.png", "boss-void-emperor.png", "img/player/bpc_mini.png", "boss-portal.png", "nebula-purple.png", "planet-ringed.png","ufo_red_sprite.png","ufo_gray_sprite.png","bpc_enemy_green_sprite.png","bpc_enemy_red_sprite.png","emerald-x.png","blue-phantom.png","red-titan.png","peacock-elite.png"], art={}, $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),menu=$('section'),pauseBtn=$('#pause'),go=$('#go'),mode=$('#mode'),fx=$('#fx');
 c.scale(2,2);
 const names=['Drone','Scout','Stinger','Crusher','Warden','Kaya','Demir','Lav','Kristal','Iron Hydra','Leviathan','Void Emperor'],hp=[1,2,3,6,8,2,5,3,4,100,250,500],points=[5,10,15,25,35,5,10,10,15,150,350,700],gates=[[250,45,1],[600,90,2],[1000,150,3],[1500,240,9],[2200,300,4],[3500,480,10],[7000,840,11]];
 const stars=Array.from({length:130},()=>[Math.random()*390,Math.random()*780,Math.random()*2+.4]);
-let run=false,paused=false,score,time,life,inv,p,objects,shots,red,rings,bursts,boss,gate,spawn,fire,last,trial,msg,until,nextRock,cycle,gem,triple;
+let run=false,paused=false,score,time,life,inv,p,objects,shots,red,rings,bursts,boss,gate,spawn,fire,last,trial,msg,until,nextRock,cycle,gem,giftEnd;
 function title(s){msg=s;until=time+1.8}
 function add(k,x=30+Math.random()*330,y=-30){
 let b=k>=9,a={k,x,y,base:x,r:b?57:k===3?24:18,h:hp[k],age:0,timer:1.2,phase:0};if(k===0)a.skin=16+Math.floor(Math.random()*(time<10?2:time<25?3:4));objects.push(a);
 if(b){boss=a;objects=[a];red=[];shots=[];a.x=195;a.y=145;title(names[k])}return a}
-const slow=$('#slow'), masks={};
-let slowUntil=0,ready=0;
-slow.onclick=()=>{if(run&&!paused&&time>=ready){slowUntil=time+5;ready=time+20}};
+const masks={};
+let gift=-1,nextGem=0,volley=0;
+const gifts=['Yıldız yelpazesi','Burgu','Kanat salvosu','Zümrüt tarama','Güdümlü plazma','Dalga çifti','Ağır top','Patlayıcı salvo','Tavus kuyruğu','Prizma'];
+const palette=['#31ffc1','#a0ff42','#34dfff','#b288ff','#ff72cd','#ffbc45','#59ffcc'];
+function fireGuns(){
+ const id=time<giftEnd?gift:-1;
+ fire+=id<0?.16:[.27,.16,.18,.092,.18,.16,.26,.25,.36,.16][id];
+ const shot=(v=0,x=0,damage=1,wave=0,col=null)=>shots.push({x:p.x+x,y:p.y-18,v,damage,wave,col,id,age:0});
+ const sign=volley++%2?1:-1;
+ switch(id){
+ case 0:for(let j=-2;j<=2;j++)shot(j*105);break;
+ case 1:for(let j of [-1,1])shot(0,j*7,1,j*19);shot();break;
+ case 2:for(let j of [-1,1]){shot(0,j*15);shot(j*135,j*15)}break;
+ case 3:shot(175*Math.sin(volley*.55),sign*12);shot(0,-sign*12);break;
+ case 4:shot(0,0,3);break;
+ case 5:for(let j of [-1,1])shot(0,j*10,1.5,j*42);break;
+ case 6:shot(0,0,5);break;
+ case 7:shot(sign*55,sign*8,2);shot(-sign*55,-sign*8,2);break;
+ case 8:for(let j=-3;j<=3;j++)shot(j*98,j*3,1,0,palette[j+3]);break;
+ case 9:for(let j of [-1,0,1])shot(j*70,j*6,1,j*18,palette[(volley+j+8)%7]);break;
+ default:shot()
+ }}
+function advance(s,d){
+ if(s.id===4){let best=Infinity,target;for(const a of objects){if(a.dead||a.y>=s.y)continue;let r=dist(a,s);if(r<best){best=r;target=a}}
+ if(target)s.v=Math.max(-370,Math.min(370,(target.x-s.x)*6))}
+ s.y-=610*d;s.x+=s.v*d+s.wave*(Math.sin((s.age+d)*12)-Math.sin(s.age*12));s.age+=d;
+}
+function impact(s,a){
+ if(s.id===7){bursts.push({x:a.x,y:a.y,t:0});for(let o of objects)if(o!==a&&!o.dead&&dist(o,a)<68&&--o.h<=0)kill(o)}
+ if((a.h-=s.damage)<=0)kill(a)
+}
 function cleanMini(data,w,h){
  const seen=new Uint8Array(w*h), q=new Int32Array(w*h);let end=0;
  function push(i){if(seen[i])return;seen[i]=1;let j=4*i;
@@ -45,25 +73,23 @@ function crossed(x,y,X,Y){
  return false
 }
 function start(){
-slow.hidden=false;slowUntil=ready=0;
-run=true;paused=false;trial=mode.selectedIndex;score=time=inv=gate=fire=cycle=until=triple=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
+gift=-1;volley=0;
+run=true;paused=false;trial=mode.selectedIndex;nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
 menu.hidden=true;pauseBtn.hidden=false;pauseBtn.textContent='Ⅱ';last=performance.now();
 if(trial===1)add(1,100,100);if(trial>=2)add(7+trial);
 }
-function finish(reason){slow.hidden=true;run=false;menu.hidden=false;pauseBtn.hidden=true;$('#info').textContent=reason+' • '+score+' puan • '+Math.floor(time)+' sn';go.textContent='Tekrar oyna'}
+function finish(reason){run=false;menu.hidden=false;pauseBtn.hidden=true;$('#info').textContent=reason+' • '+score+' puan • '+Math.floor(time)+' sn';go.textContent='Tekrar oyna'}
 function toggle(){paused=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';last=performance.now()}
 pauseBtn.onclick=toggle;go.onclick=start;document.onvisibilitychange=()=>{if(document.hidden&&run&&!paused)toggle()};
 let drag;cv.onpointerdown=e=>{drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
 cv.onpointermove=e=>{if(!drag||!run||paused)return;let f=390/cv.clientWidth;p.x=Math.max(20,Math.min(370,p.x+(e.clientX-drag.clientX)*f));p.y=Math.max(85,Math.min(750,p.y+(e.clientY-drag.clientY)*f));drag=e};
 function hit(){if(!run||inv>0)return;inv=1.6;if(--life<=0)finish('Uçuş bitti')}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function kill(a){a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===8)gem={x:a.x,y:a.y};
+function kill(a){a.dead=true;score=Math.min(score+points[a.k],!trial&&time<840?6995:Infinity);bursts.push({...a,t:0});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
 if(a===boss){boss=null;red=[];spawn=2;if(trial>=2)finish('Zafer')}}
 function tick(d){
-time+=d;inv-=d;fire-=d;const ed=d*(time<slowUntil?.45:1);spawn-=ed;
-slow.disabled=time<ready||paused;
-let txt=time<slowUntil?'Yavaş • '+Math.ceil(slowUntil-time):time<ready?'Bekle • '+Math.ceil(ready-time):'Yavaşlat';
-if(slow.textContent!==txt)slow.textContent=txt;
+time+=d;inv-=d;fire-=d;const ed=d;spawn-=d;
+if(!gem&&time>=nextGem){gem={x:55+Math.random()*280,y:80};nextGem=time+(trial?13:26)}
 if(!boss&&!trial){
 let g=gates[gate]||[7000+3000*(gate-6),840+240*(gate-6),9+(gate-6)%3];
 if(score>=g[0]&&time>=g[1]){gate++;add(g[2]);title(names[g[2]])}}
@@ -71,8 +97,8 @@ if(!boss&&spawn<=0){
 let max=gate>=5?4:Math.min(3,gate),k=trial?1:max?1+Math.floor(Math.random()*max):0;
 if(!trial&&time>=nextRock){k=5+Math.floor(Math.random()*4);nextRock=time+8}
 add(k);spawn=trial?1.35:Math.max(.51,.94-.065*gate)}
-if(fire<=0){fire+=.16;for(let v of triple>time?[-95,0,95]:[0])shots.push({x:p.x,y:p.y-18,v})}
-if(gem){gem.y+=100*d;if(dist(gem,p)<30){triple=time+10;gem=null}else if(gem.y>810)gem=null}
+if(fire<=0)fireGuns()
+if(gem){gem.y+=100*d;if(dist(gem,p)<30){let base=shipId===12?0:(shipId-19)*2;gift=gift===base?base+1:base;giftEnd=time+10;volley=0;gem=null}else if(gem.y>810)gem=null}
 for(let a of objects){
 let k=a.k,b=a===boss;a.age+=ed;a.timer-=ed;
 if(b){if(a.age<1.4)continue;a.x=195+116*Math.sin((a.age-1.4)*(k-8)*.52)}
@@ -85,7 +111,7 @@ for(let i=0;i<n;i++){let u=angle+(i-(n-1)/2)*.22;red.push({style:a.skin??k,x:a.x
 if(a.y>820)a.dead=true;
 if(dist(a,p)<a.r+9){hit();if(!b)a.dead=true}
 }
-for(let s of shots){s.y-=610*d;s.x+=s.v*d;for(let a of objects)if(!a.dead&&!(a===boss&&a.age<1.4)&&dist(s,a)<a.r+3){s.y=-100;if(--a.h<=0)kill(a);break}}
+for(let s of shots){advance(s,d);for(let a of objects)if(!a.dead&&!(a===boss&&a.age<1.4)&&dist(s,a)<a.r+(a.k<5?6:3)){s.y=-100;impact(s,a);break}}
 for(let s of red){let x=s.x-p.ox,y=s.y-p.oy;s.y+=s.vy*ed;s.x+=s.vx*ed;if(crossed(x,y,s.x-p.x,s.y-p.y)){hit();s.y=900}}
 p.ox=p.x;p.oy=p.y;objects=objects.filter(a=>!a.dead);shots=shots.filter(s=>s.y>0);red=red.filter(s=>s.y<800&&s.y>0&&s.x>0&&s.x<390);
 rings=rings.filter(r=>(r.t+=d)<.48);bursts=bursts.filter(r=>(r.t+=d)<.38)}
@@ -95,7 +121,7 @@ function drawDrone(a){
  const img=art[a.skin], frames=[85,60,60,60][a.skin-16], w=Math.floor(img.width/frames);
  const frame=Math.floor(a.age*(a.skin===19?12.5:50))%frames;
  c.save();c.globalCompositeOperation='screen';
- c.drawImage(img,frame*w,0,w,img.height,a.x-20,a.y-20,40,40);
+ c.drawImage(img,frame*w,0,w,img.height,a.x-25,a.y-25,50,50);
  c.restore()
 }
 let shipId=12;
@@ -138,8 +164,13 @@ for(let [x,y,r] of stars){c.fillStyle='#adcfff99';c.fillRect(x,(y+t*r*17)%780,r*
 if(!run)return;
 if(fx.checked)for(let a of rings){let u=a.t/.48;c.save();c.globalAlpha=.8*(1-u);c.strokeStyle='#65ff9a';c.lineWidth=2-u;c.shadowBlur=10;c.shadowColor='#00ff81';c.beginPath();c.ellipse(a.x,a.y,6+34*u,4+20*u,0,0,7);c.stroke();c.restore()}
 for(let a of objects){if(a===boss&&a.age<1.4)sprite(13,a.x,a.y,140*Math.sin(a.age*2.24),a.age*3);
-if(a.k===0){drawDrone(a)}else sprite(a.k,a.x,a.y,a===boss?135*Math.min(1,a.age/1.4):a.k>=5?62:a.r*2.6,a.k>=5&&a.k<9?a.age:0)}
-for(const s of shots)laser(s,true);for(const s of red)laser(s,false);
+if(a.k===0){drawDrone(a)}else sprite(a.k,a.x,a.y,a===boss?135*Math.min(1,a.age/1.4):a.k>=5?62:[0,58,68,63,59][a.k],a.k>=5&&a.k<9?a.age:0)}
+for(const s of shots){
+ if(s.col||s.id===6||s.id===4){c.save();c.translate(s.x,s.y);c.rotate(Math.atan2(s.v,610));c.fillStyle=c.shadowColor=s.col||(s.id===6?'#ff6332':'#34cfff');c.shadowBlur=14;
+ const w=s.col?3:7;c.beginPath();c.ellipse(0,0,w,s.id===6?16:9,0,0,7);c.fill();c.fillStyle='white';c.beginPath();c.ellipse(0,0,w*.45,5,0,0,7);c.fill();c.restore()}
+ else laser(s,true)}
+ if(time<giftEnd){label(gifts[gift]+' • '+Math.ceil(giftEnd-time)+' sn',195,92,14,'#76ffdc');c.fillStyle='#62ffda';c.fillRect(130,98,130*(giftEnd-time)/10,2)}
+ for(const s of red)laser(s,false);
 for(let a of bursts){c.globalAlpha=1-a.t/.38;for(let i=0;i<19;i++){c.fillStyle=i%2?'#ff8943':'#ffdd8b';c.fillRect(a.x+Math.sin(i*5)*a.t*95,a.y+Math.cos(i*5)*a.t*95,4,4)}}c.globalAlpha=1;
 if(gem)label('◆',gem.x,gem.y,23,'#69ffbb');if(inv<=0||Math.floor(t*12)%2){sprite(shipId,p.x,p.y,49)}
 label('SKOR  '+score,70,30,16,'#65ffce');label(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),193,30);label('♥'.repeat(life),290,30,18,'#ff6787');
