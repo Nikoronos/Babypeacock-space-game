@@ -117,6 +117,16 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 #wk-rem,.bpcReward{font-variant-numeric:tabular-nums}
 #bpc-list li.me .bpcReward{color:#65ffe3}
 #bpc-list li.me{background:linear-gradient(90deg,#ff536117,transparent)}
+#breakPanel{width:min(86vw,344px);max-height:94dvh;padding:24px 21px;color:#efffff;background:radial-gradient(ellipse at 50% -20%,#19465b,transparent 62%),#081327;border:1px solid #36617b;border-radius:24px;text-align:center;box-shadow:0 16px 56px #0009}
+#breakPanel::backdrop{background:#010614ad}
+#breakPanel .mark{display:grid;place-items:center;margin:0 auto 12px;width:44px;height:44px;color:#63fadc;border:1px solid #4feed9;border-radius:50%;box-shadow:0 0 20px #50eedd26;font:bold 20px system-ui}
+#breakPanel h2{font:800 23px system-ui;margin:0}
+#breakPanel p{font:500 14px/1.5 system-ui;color:#b9cde2;margin:9px 0 17px;white-space:pre-line}
+#breakPanel button{width:100%;padding:13px 5px;font:700 16px system-ui;color:#eefaff;background:#12223d;border:1px solid #345172;border-radius:13px}
+#breakPanel button+button{margin-top:9px}
+#breakPanel button:first-of-type{background:linear-gradient(110deg,#6bffda,#50dcff);color:#071d31;border:0}
+#breakPanel button:active{transform:scale(.98)}
+#breakPanel button:focus-visible{outline:2px solid white;outline-offset:2px}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
@@ -133,7 +143,9 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 </div><article hidden><small> BPC SPACE </small><h2 id=title></h2><div id=body></div>
 <div id=opts hidden><label id=languageTitle>Language</label><div id=languages role=group aria-labelledby=languageTitle></div><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=snd checked> Sound</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
 <button id=close>Main Menu</button></article></section>
-<button id=exit hidden style="position:absolute;top:13%;left:20%;width:60%">Main Menu</button></main>  <div id="gameOver" hidden>
+<dialog id="breakPanel" aria-labelledby="breakTitle" aria-describedby="breakInfo">
+<div class="mark" aria-hidden="true">Ⅱ</div><h2 id="breakTitle"></h2><p id="breakInfo"></p>
+<button id="resumeGame"></button><button id="againGame"></button><button id="exit"></button></dialog></main>  <div id="gameOver" hidden>
     <div id="mondayChampBox">
       <div class="champ-label">👑 Week <span id="mc-week">--</span> Champion</div>
       <div class="champ-name" id="mc-name">Loading...</div>
@@ -293,7 +305,33 @@ function finish(reason){playArea.classList.remove('flight');
  result.textContent=reason==='Victory'?'VICTORY':reason==='Test complete'?tr('Test complete'):'Game Over';
  openResults(true);
 }
-function toggle(){drag=null;paused=!paused;$("#exit").hidden=!paused;pauseBtn.textContent=paused?'▶':'Ⅱ';last=performance.now()}
+const panelPause=$('#breakPanel'),resumeGame=$('#resumeGame'),againGame=$('#againGame'),exitGame=$('#exit');
+function pauseView(action=''){
+ const confirm=!!action;
+ $('#breakTitle').textContent=tr(action||'PAUSED');
+ $('#breakInfo').textContent=models[fleet.indexOf(shipId)]+'  ·  '+tr('SCORE')+' '+score+(confirm?'\n'+tr('loseFlight'):'');
+ $('#breakPanel .mark').textContent=confirm?'!':'Ⅱ';
+ resumeGame.textContent=confirm?tr('Cancel'):'▶  '+tr('resumeFlight');
+ againGame.textContent=confirm?tr(action):'↻  '+tr('Restart');
+ exitGame.hidden=confirm;
+ exitGame.textContent='⌂  '+tr('Main Menu');
+ resumeGame.onclick=()=>confirm?pauseView():toggle();
+ againGame.onclick=()=>{
+ if(!confirm)return pauseView('Restart');
+ panelPause.close();
+ if(action==='Restart')start();else leaveFlight()
+ };
+ exitGame.onclick=()=>pauseView('Main Menu');
+ panelPause.oncancel=e=>{e.preventDefault();if(confirm)pauseView();else toggle()};
+ if(!panelPause.open)panelPause.showModal();
+ resumeGame.focus({preventScroll:true})
+}
+function toggle(){
+ if(!run)return;
+ drag=null;paused=!paused;pauseBtn.hidden=paused;
+ if(paused)pauseView();else panelPause.close();
+ last=performance.now()
+}
 pauseBtn.onclick=toggle;go.onclick=start;document.onvisibilitychange=()=>{if(document.hidden&&run&&!paused)toggle()};
 let drag;cv.onpointerdown=e=>{if(drag||!run||paused||e.button!==0)return;drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null};
 window.addEventListener('blur',()=>{drag=null});
@@ -476,6 +514,8 @@ while(walk.nextNode()){
  if(Object.hasOwn(lex,key)&&!n.parentElement.closest('#go,#info,#choose'))labels.push([n,key,n.data]);
 }
 lex['Test complete']=['Test complete','Test tamamlandı','Test terminé','Teste concluído','Prueba completada'];
+lex.resumeFlight=['Resume','Devam Et','Reprendre','Continuar','Continuar'];
+lex.loseFlight=['Your current score will be lost.','Bu uçuşun skoru kaydedilmeyecek.','Le score de ce vol sera perdu.','A pontuação deste voo será perdida.','Perderás los puntos de esta partida.'];
 lex.player=['Player ID','Oyuncu kodu','ID joueur','ID do jogador','ID de jugador'];
 const flags=[
  '<rect width="60" height="40" fill="#193575"/><path d="M0 0L60 40M60 0L0 40" stroke="white" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#df2042" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="white" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#df2042" stroke-width="8"/>',
@@ -536,7 +576,7 @@ $('#rewards').onclick=()=>{
  $('#pilot strong').textContent=myCode;$('#pilot img').src=art[shipId]?.toDataURL?.()||files[shipId]
 };
 $('#settings').onclick=()=>panel(tr('Settings'));$('#close').onclick=()=>$('article').hidden=true;
-$('#exit').onclick=()=>{playArea.classList.remove('flight');run=paused=false;drag=null;pauseBtn.hidden=$('#exit').hidden=true;menu.hidden=false;garage(false);playMenuTrack()};
+function leaveFlight(){playArea.classList.remove('flight');run=paused=false;drag=null;pauseBtn.hidden=true;menu.hidden=false;garage(false);playMenuTrack()};
 const bolts={12:['#ff9e16',5,17,2],13:['#45f5ff',5,21,3],
  1:['#ffac28',3,12,0],2:['#ff254e',3,21,1],3:['#ff7218',6,12,2],4:['#de58ff',5,14,3],
  9:['#ff5524',5,20,1],10:['#46adff',5,14,2],11:['#dc34ff',5,18,4],
