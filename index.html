@@ -138,6 +138,13 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 #medals span{display:flex;align-items:center;gap:1.5cqw;border:1px solid #354e69;background:#10223b;border-radius:3cqw;padding:2cqw}
 #medals b{font-size:4.4cqw;font-variant-numeric:tabular-nums}
 #sync39{font-size:3.2cqw}
+#purchase{border:1px solid #46dbcc99;border-radius:22px;color:white;background:linear-gradient(145deg,#132c43,#071128);width:min(88vw,355px);text-align:center;padding:25px}
+#purchase::backdrop{background:#010712cb}
+#purchase h2{font:800 24px system-ui}
+#purchase p{white-space:pre-line;font:600 16px/1.7 system-ui;margin:18px auto;color:#b8d7ea}
+#purchase button{display:block;margin-top:9px;width:100%;border:1px solid #466681;padding:14px;border-radius:13px;background:#12233e;color:white;font:700 16px system-ui}
+#purchase #pay{background:linear-gradient(110deg,#68ffdc,#52daf9);color:#051428}
+#purchase [hidden]{display:none!important}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
@@ -154,7 +161,7 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 </div><article hidden><small> BPC SPACE </small><h2 id=title></h2><div id=body></div>
 <div id=opts hidden><label id=languageTitle>Language</label><div id=languages role=group aria-labelledby=languageTitle></div><select id=lang translate=no><option value=en>English</option><option value=tr>Türkçe</option><option value=fr>Français</option><option value=pt>Português</option><option value=es>Español</option></select><br><label><input type=checkbox id=snd checked> Sound</label><br><label><input type=checkbox checked id=fx> Show Scout pulse</label><br><label><input type=checkbox id=demo> Unlock all ships for testing</label></div>
 <button id=close>Main Menu</button></article></section>
-<dialog id="breakPanel" aria-labelledby="breakTitle" aria-describedby="breakInfo">
+<dialog id="purchase" aria-labelledby="buyTitle"><h2 id="buyTitle"></h2><p id="buyText"></p><button id="pay"></button><button id="cancelBuy"></button></dialog><dialog id="breakPanel"  aria-labelledby="breakTitle" aria-describedby="breakInfo">
 <div class="mark" aria-hidden="true">Ⅱ</div><h2 id="breakTitle"></h2><p id="breakInfo"></p>
 <button id="resumeGame"></button><button id="againGame"></button><button id="exit"></button></dialog></main>  <div id="gameOver" hidden>
     <div id="mondayChampBox">
@@ -601,6 +608,14 @@ Object.assign(lex,{
  fail39:['Profile unavailable','Profil yüklenemedi','Profil indisponible','Perfil indisponível','Perfil no disponible'],
  conflict39:['Check player ID','Oyuncu kodunu kontrol et','Vérifiez le code','Verifique o código','Comprueba el código']
 });
+Object.assign(lex,{
+ buy40:['Buy','Satın Al','Acheter','Comprar','Comprar'],
+ low40:['Not enough BPC','Yetersiz BPC','BPC insuffisants','BPC insuficiente','BPC insuficientes'],
+ wait40:['Processing…','İşleniyor…','En cours…','Processando…','Procesando…'],
+ done40:['Ship unlocked','Gemi açıldı','Vaisseau débloqué','Nave desbloqueada','Nave desbloqueada'],
+ error40:['Check balance and connection','Bakiyeni ve bağlantını kontrol et','Vérifiez le solde et la connexion','Verifique o saldo e a conexão','Verifica saldo y conexión'],
+ ok40:['OK','Tamam','OK','OK','Aceptar']
+});
 lex.player=['Player ID','Oyuncu kodu','ID joueur','ID do jogador','ID de jugador'];
 const flags=[
  '<rect width="60" height="40" fill="#193575"/><path d="M0 0L60 40M60 0L0 40" stroke="white" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#df2042" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="white" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#df2042" stroke-width="8"/>',
@@ -630,7 +645,9 @@ function showShip(i){
  focusShip=(i+5)%5;const j=focusShip;
  const locked=!opened(j);
  $('#hero').classList.toggle('locked',locked);
- $('#choose').disabled=locked;$('#choose').textContent=locked?tr('Locked'):tr('Select ship');
+ const available=wallet39&&state39==='ok39'&&navigator.onLine&&window.buyShip40;
+ $('#choose').disabled=locked&&(!available||wallet39.balance<prices[j]);
+ $('#choose').textContent=!locked?tr('Select ship'):!available?tr(navigator.onLine?'Locked':'offline39'):wallet39.balance<prices[j]?tr('low40'):tr('buy40')+' · '+prices[j]+' BPC';
  go.disabled=locked||!loaded; if(loaded)go.textContent=locked?tr('Locked'):tr('PLAY');
  $('#best').textContent=tr('BEST')+'  '+record;
  $('#hero').src=art[fleet[j]]?.toDataURL?.()||files[fleet[j]];
@@ -650,7 +667,24 @@ function readyMenu(){loaded=true;
  garage(false)
 }
 $('#garage').onclick=()=>garage(true);$('#back').onclick=()=>garage(false);
-$('#choose').onclick=()=>{if(!opened(focusShip))return;chosen=focusShip;shipId=fleet[chosen];savePref('ship',shipId);garage(false)};
+function confirmShip40(i){
+ const dialog=$('#purchase'),yes=$('#pay'),no=$('#cancelBuy'),text=$('#buyText'),cost=prices[i];
+ if(!wallet39||wallet39.balance<cost||!navigator.onLine||!window.buyShip40)return;
+ let pending=false;
+ $('#buyTitle').textContent=models[i];yes.hidden=false;yes.disabled=no.disabled=false;
+ text.textContent=tr('wallet')+' · '+wallet39.balance+' BPC → '+(wallet39.balance-cost)+' BPC';
+ yes.textContent=tr('buy40')+' · '+cost+' BPC';no.textContent=tr('Cancel');
+ no.onclick=()=>dialog.close();dialog.oncancel=e=>{if(pending)e.preventDefault()};
+ yes.onclick=async()=>{
+ if(pending)return;
+ pending=yes.disabled=no.disabled=true;yes.textContent=tr('wait40');
+ try{await window.buyShip40(i);text.textContent=tr('done40')+' · '+wallet39.balance+' BPC'}
+ catch{ text.textContent=tr('error40');window.profile39?.() }
+ finally{pending=false;yes.hidden=true;no.disabled=false;no.textContent=tr('ok40');showShip(i);no.focus()}
+ };
+ dialog.showModal();no.focus()
+}
+$('#choose').onclick=()=>{if(!opened(focusShip))return confirmShip40(focusShip);chosen=focusShip;shipId=fleet[chosen];savePref('ship',shipId);garage(false)};
 function cycleShip(d){showShip(focusShip+d);if(!$('#home').hidden&&opened(focusShip))$('#choose').click()}
 $('#prev').onclick=()=>cycleShip(-1);$('#next').onclick=()=>cycleShip(1);
 function panel(t,msg){$('article').hidden=false;$('#title').textContent=t;$('#body').hidden=!msg;$('#body').innerHTML=msg||'';$('#opts').hidden=!!msg}
@@ -949,9 +983,22 @@ const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp({
 }); 
 const db=getDatabase(app); window.db=db;
 
-let busy39=false;
+let busy39=false,buying40=false,profileUid40='';
+window.buyShip40=async i=>{
+ if(busy39||buying40||!navigator.onLine||opened(i)||!prices[i]||!wallet39||state39!=='ok39'||wallet39.balance<prices[i])throw Error();
+ buying40=true;
+ try{
+ const auth=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+ const {update}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+ const uid=auth.getAuth(app).currentUser?.uid;
+ if(!uid||uid!==profileUid40||!navigator.onLine)throw Error();
+ const balance=wallet39.balance-prices[i];
+ await update(ref(db,'rewardsV2/'+uid),{balance,['ship'+fleet[i]]:true});
+ wallet39.balance=balance;owned39[fleet[i]]=true;display39()
+ }finally{buying40=false}
+};
 window.profile39=async function(){
- if(busy39||!navigator.onLine)return;
+ if(busy39||buying40||!navigator.onLine)return;
  busy39=true;
  try{
  const sdk='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -972,7 +1019,9 @@ window.profile39=async function(){
  for(const k of ['balance','gold','silver','bronze']){
  const n=w[k]??0;if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid profile');totals[k]=n
  }
- wallet39=totals;owned39=h.val()||{};state39='ok39';
+ profileUid40=uid;wallet39=totals;owned39={...(h.val()||{})};
+ for(const id of fleet.slice(1))if(w['ship'+id]===true)owned39[id]=true;
+ state39='ok39';
  if(loaded&&!run)showShip(focusShip)
  }catch(e){state39='fail39';console.warn('BPC profile',e.code||e.message)}
  finally{busy39=false;display39()}
