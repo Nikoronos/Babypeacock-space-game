@@ -1,4 +1,4 @@
-<!doctype html><html lang=en translate="no"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>BPC SPACE 2.0</title>
+<!doctype html><html lang=en translate="no"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>BPC SPACE 2.0 · V43</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#020410;color:#efffff;font:15px system-ui;display:grid;place-items:center;height:100dvh;overflow:hidden}main{position:relative;width:min(100vw,50dvh);aspect-ratio:1/2}canvas{width:100%;height:100%;touch-action:none}section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#04081644,#030719ed);text-align:center;gap:12px}h1{font:italic 900 clamp(28px,9vw,48px) system-ui;margin:0;letter-spacing:-2px}small{letter-spacing:3px;color:#73fbdc}button,select{font:600 15px system-ui;border-radius:12px;padding:13px;background:#101d34;color:white;border:1px solid #34516a;width:80%}button{cursor:pointer}#go{background:#66f8d1;color:#002d2c}p{margin:0 8%;line-height:1.6;color:#b7ccdf}#pause{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:42px;height:42px;padding:0;background:#0f172af2;border:2px solid #38bdf8;color:#38bdf8;border-radius:50%;font:900 14px system-ui;box-shadow:0 0 10px #38bdf866} [hidden]{display:none}img{width:24%}
 main{container-type:inline-size}section{gap:2.6cqw;padding:5cqw;background:linear-gradient(#04091cb0,transparent 40%,#040a1de8 66%,#040817);font-size:3.6cqw}
@@ -173,7 +173,7 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
     <div id="bpc-top10" style="display:none">
       <h4>🏆 Weekly Top 20</h4>
       <div id="week-timer">Week <span id="wk-num">--</span> • <span id="wk-rem" style="color:#facc15">--:--:--</span></div>
-      <ol id="bpc-list"></ol>
+      <div id="mine43" aria-live="polite" style="color:#65ffdf;font-weight:700;text-align:center"></div><ol id="bpc-list"></ol>
     </div>
   </div>
 
@@ -565,6 +565,7 @@ fx.onchange=()=>savePref('wave',fx.checked?'on':'off');
 const prices=[0,300,500,800,1200];
 const lex={"Language": ["Language", "Dil", "Langue", "Idioma", "Idioma"], "Settings": ["Settings", "Ayarlar", "Réglages", "Ajustes", "Ajustes"], "Rewards": ["Rewards", "Ödüller", "Gains", "Prêmios", "Premios"], "Top 20": ["Top 20", "İlk 20", "Top 20", "Top 20", "Top 20"], "Main Menu": ["Main Menu", "Ana Menü", "Menu principal", "Menu principal", "Menú principal"], "Restart": ["Restart", "Restart", "Rejouer", "Reiniciar", "Reiniciar"], "Game Over": ["Game Over", "Game Over", "Partie terminée", "Fim de jogo", "Fin del juego"], "Sound": ["Sound", "Ses", "Son", "Som", "Sonido"], "Show Scout pulse": ["Show Scout pulse", "Scout dalgasını göster", "Afficher l’onde du Scout", "Mostrar onda do Scout", "Mostrar onda del Scout"], "PLAY": ["PLAY", "OYNA", "JOUER", "JOGAR", "JUGAR"], "BEST": ["BEST", "REKOR", "RECORD", "RECORDE", "RÉCORD"], "SCORE": ["SCORE", "SKOR", "SCORE", "PONTOS", "PUNTOS"], "CODE": ["CODE", "KOD", "CODE", "CÓDIGO", "CÓDIGO"], "Hold to fire. Drag to move.": ["Hold to fire. Drag to move.", "Ateş için basılı tut, hareket için sürükle.", "Maintiens pour tirer. Glisse pour bouger.", "Segure para atirar. Arraste para mover.", "Mantén pulsado para disparar. Arrastra para moverte."], "Hangar · 5 ships": ["Hangar · 5 ships", "Hangar · 5 gemi", "Hangar · 5 vaisseaux", "Hangar · 5 naves", "Hangar · 5 naves"], "Select ship": ["Select ship", "Gemi seç", "Choisir", "Selecionar", "Seleccionar"], "Cancel": ["Cancel", "Vazgeç", "Annuler", "Cancelar", "Cancelar"], "Locked": ["Locked", "Kilitli", "Verrouillé", "Bloqueada", "Bloqueada"], "Locked ship": ["Locked ship", "Kilitli gemi", "Vaisseau verrouillé", "Nave bloqueada", "Nave bloqueada"], "Unlock this ship to reveal its abilities.": ["Unlock this ship to reveal its abilities.", "Özellikleri görmek için geminin kilidini aç.", "Débloque ce vaisseau pour voir ses capacités.", "Desbloqueie para ver as habilidades.", "Desbloquea la nave para ver sus habilidades."], "SHOTS / SEC": ["SHOTS / SEC", "ATIŞ / SN", "TIRS / S", "TIROS / S", "TIROS / S"], "POWER-UP": ["POWER-UP", "ÖZEL SİLAH", "BONUS", "BÔNUS", "MEJORA"], "Free": ["Free", "Ücretsiz", "Gratuit", "Grátis", "Gratis"], "Loading…": ["Loading…", "Yükleniyor…", "Chargement…", "Carregando…", "Cargando…"], "Missing file": ["Missing file", "Eksik dosya", "Fichier manquant", "Arquivo ausente", "Falta el archivo"], "Global plays:": ["Global plays:", "Toplam oyun:", "Parties jouées :", "Total de partidas:", "Partidas totales:"], "🏆 Weekly Top 20": ["🏆 Weekly Top 20", "🏆 Haftalık İlk 20", "🏆 Top 20 de la semaine", "🏆 Top 20 semanal", "🏆 Top 20 semanal"], "Week": ["Week", "Hafta", "Semaine", "Semana", "Semana"], "Weekly rankings unavailable.": ["Weekly rankings unavailable.", "Haftalık sıralamaya ulaşılamıyor.", "Classement indisponible.", "Classificação indisponível.", "Clasificación no disponible."], "No scores this week yet.": ["No scores this week yet.", "Bu hafta henüz skor yok.", "Aucun score cette semaine.", "Sem pontuações nesta semana.", "Aún no hay puntuaciones esta semana."], "Resetting...": ["Resetting...", "Yenileniyor…", "Réinitialisation…", "Reiniciando…", "Reiniciando…"], "pts": ["pts", "puan", "pts", "pts", "pts"], "PAUSED": ["PAUSED", "DURAKLATILDI", "PAUSE", "PAUSA", "PAUSA"], "Shield": ["Shield", "Kalkan", "Bouclier", "Escudo", "Escudo"], "+1 LIFE": ["+1 LIFE", "+1 CAN", "+1 VIE", "+1 VIDA", "+1 VIDA"], "Star Fan": ["Star Fan", "Yıldız yelpazesi", "Éventail stellaire", "Leque estelar", "Abanico estelar"], "Helix": ["Helix", "Burgu", "Hélice", "Hélice", "Hélice"], "Wing Volley": ["Wing Volley", "Kanat salvosu", "Salve ailée", "Salva alada", "Salva alada"], "Emerald Sweep": ["Emerald Sweep", "Zümrüt tarama", "Balayage émeraude", "Varredura esmeralda", "Barrido esmeralda"], "Guided Plasma": ["Guided Plasma", "Güdümlü plazma", "Plasma guidé", "Plasma guiado", "Plasma guiado"], "Twin Wave": ["Twin Wave", "Dalga çifti", "Double onde", "Onda dupla", "Onda doble"], "Heavy Cannon": ["Heavy Cannon", "Ağır top", "Canon lourd", "Canhão pesado", "Cañón pesado"], "Explosive Volley": ["Explosive Volley", "Patlayıcı salvo", "Salve explosive", "Salva explosiva", "Salva explosiva"], "Peacock Fan": ["Peacock Fan", "Tavus kuyruğu", "Queue de paon", "Cauda de pavão", "Cola de pavo real"], "Prism": ["Prism", "Prizma", "Prisme", "Prisma", "Prisma"], "Red UFO": ["Red UFO", "Kırmızı UFO", "OVNI rouge", "OVNI vermelho", "OVNI rojo"], "Gray UFO": ["Gray UFO", "Gri UFO", "OVNI gris", "OVNI cinza", "OVNI gris"], "Green ship": ["Green ship", "Yeşil gemi", "Vaisseau vert", "Nave verde", "Nave verde"], "Red ship": ["Red ship", "Kırmızı gemi", "Vaisseau rouge", "Nave vermelha", "Nave roja"], "Ringed planet": ["Ringed planet", "Halkalı gezegen", "Planète à anneaux", "Planeta com anéis", "Planeta con anillos"], "Blue planet": ["Blue planet", "Mavi gezegen", "Planète bleue", "Planeta azul", "Planeta azul"], "Red planet": ["Red planet", "Kızıl gezegen", "Planète rouge", "Planeta vermelho", "Planeta rojo"], "Crystal planet": ["Crystal planet", "Kristal gezegen", "Planète de cristal", "Planeta de cristal", "Planeta de cristal"], "Shattered planet": ["Shattered planet", "Parçalanmış gezegen", "Planète brisée", "Planeta fragmentado", "Planeta fragmentado"], "Previous ship": ["Previous ship", "Önceki gemi", "Vaisseau précédent", "Nave anterior", "Nave anterior"], "Next ship": ["Next ship", "Sonraki gemi", "Vaisseau suivant", "Próxima nave", "Nave siguiente"]};
 lex['Game Over'][1]='Oyun Bitti';lex.Restart[1]='Yeniden Başla';
+lex.place43=['Your weekly rank','Haftalık sıran','Votre classement','Sua posição','Tu posición'];
 lex.Price=['PRICE','FİYAT','PRIX','PREÇO','PRECIO'];
 const codes=['en','tr','fr','pt','es'];
 let locale='en';
@@ -925,6 +926,7 @@ function renderFinalScore(t){
 const over=$('#gameOver'),theme=new Audio('space_chords.mp3');
 let ended=false,musicReady=false;
 function closeResults(){
+ window.stop43?.();
  finalBurst=null;ended=false;over.hidden=true;theme.pause();theme.currentTime=0;
  clearInterval(window.bpcTimer);
 }
@@ -1001,9 +1003,16 @@ window.profile39=async function(){
  window.send41=async(a,item)=>{
  if(auth.currentUser?.uid!==a.uid||profileUid40!==a.uid)return false;
  const dst=ref(db,'v41/best/'+a.key+'/'+a.uid);
- const old=(await get(dst)).val();
- if(old&&old.code===item.code&&old.score>=item.score)return true;
- await set(dst,item);return true
+ let best=(await get(dst)).val();
+ if(!best||best.score<item.score){
+  await set(dst,item);best=item
+ }
+ if(best.code!==myCode)return false;
+ const live=ref(db,'live43/'+a.key+'/'+myCode);
+ const shown=(await get(live)).val();
+ if(!shown||shown.score<best.score)
+ await set(live,{code:myCode,score:best.score,country:best.country});
+ return true
  };
  if(window.off41)window.off41();
  {
@@ -1054,10 +1063,10 @@ function getCountryCode(){
 const refCounter=ref(db,"stats/globalPlays"); const elGC=document.getElementById("globalCounter");
 const cached=Number(localStorage.getItem("bpc_global_plays"))||0; if(elGC)elGC.textContent=cached?cached.toLocaleString("en-US"):"…";
 onValue(refCounter,s=>{const v=Number(s.val()??0);if(elGC)elGC.textContent=v.toLocaleString("en-US");localStorage.setItem("bpc_global_plays",String(v));});
-async function getWeeklyTop10(keys){
+let listeners43=[];
+window.stop43=()=>{boardRequest++;for(const off of listeners43)off();listeners43=[]};
+function ranked43(snapshots){
   const bestByCode=Object.create(null);
-  const snapshots=await Promise.all(keys.map(key=>get(ref(db,'scoresWeekly/'+key))));
-  try{snapshots.push(await get(ref(db,'v41/board/'+keys[0])))}catch{}
   for(const snap of snapshots)snap.forEach(ch=>{
     const v=ch.val();
     if(!v||typeof v.code!=='string'||!/^BPC[0-9]{1,12}$/.test(v.code)||!Number.isSafeInteger(v.score)||v.score<0)return;
@@ -1065,10 +1074,12 @@ async function getWeeklyTop10(keys){
   });
   return Object.values(bestByCode)
     .sort((a,b)=>b.score-a.score||(a.code<b.code?-1:1))
-    .slice(0,20);
+    ;
 }
 
 async function showWeeklyPanel(){
+  window.stop43();
+  const mine43=document.getElementById("mine43");mine43.textContent="";
   const request=++boardRequest, info=weekInfo(), wk=info.key;
   const me=localStorage.getItem("playerCode");
   const ol=document.getElementById("bpc-list");
@@ -1101,7 +1112,23 @@ async function showWeeklyPanel(){
   updateTimer();
   window.bpcTimer=setInterval(updateTimer,1000);
 
-  const list=await getWeeklyTop10(info.keys);
+  const paths=[...info.keys.map(k=>'scoresWeekly/'+k),'v41/board/'+wk,'live43/'+wk];
+  const parts=new Map();
+  for(const path of paths){
+    listeners43.push(onValue(ref(db,path),snap=>{
+      if(request!==boardRequest||over.hidden)return;
+      parts.set(path,snap);
+      if(parts.size===paths.length)render43()
+    },()=>{
+      if(request!==boardRequest||over.hidden)return;
+      parts.clear();mine43.textContent='';ol.textContent=tr('Weekly rankings unavailable.')
+    }))
+  }
+  function render43(){
+  const all=ranked43(paths.map(path=>parts.get(path))).slice(0,20);
+  const pos=all.findIndex(v=>v.code===me);
+  mine43.textContent=pos<0?'':tr('place43')+' #'+(pos+1)+' · '+all[pos].score+' '+tr('pts');
+  const list=all;
   if(request!==boardRequest||over.hidden)return;
   const medals = ["🥇","🥈","🥉"]; 
 
@@ -1125,6 +1152,7 @@ async function showWeeklyPanel(){
       : `<div style="opacity:.7;text-align:center">${tr("No scores this week yet.")}</div>`;
   }
   if(box) box.style.display="block";
+  }
 }
 
 window.showWeeklyPanel=showWeeklyPanel;
