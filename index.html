@@ -408,10 +408,10 @@ function blast(k,skin){
 }
 function kill(a){if(a.dead)return;blast(a.k,a.skin);a.dead=true;score+=points[a.k];bursts.push({...a,t:0});if(a.k===7)lava.push({x:a.x,y:a.y});if(a.k===8&&!gem)gem={x:a.x,y:a.y};
 if(a===boss){
- boss=null;red=[];shots=[];until=0;spawn=.7;
- defeatedBoss=a.k;victory=trial?1.35:3;
+ boss=null;red=[];shots=[];until=0;
+ defeatedBoss=a.k;bonusX=a.x;bonusY=a.y;victory=trial?1.35:2;spawn=0;
 }}
-let victory=0,defeatedBoss=9;
+let victory=0,defeatedBoss=9,bonusX=0,bonusY=0;
 const preview=[16,17,18,19,1,2,3,4,9,10,11,12,13],tags=['Red UFO','Gray UFO','Green ship','Red ship','Scout','Stinger','Crusher','Warden','Iron Hydra','Leviathan','Void Emperor','Solar Devourer','Frost Sovereign'];
 function duration(a){return a.k>=9?1.25:.57}
 function ageFX(d){bursts=bursts.filter(a=>(a.t+=d)<duration(a))}
@@ -842,20 +842,11 @@ for(const a of lava)drawLava(a,t);drawShield(t);if(bird)drawBird(bird.x,bird.y);
 label('Babypeacock',82,18,13);label(tr('SCORE')+'  '+score,82,39,15,'#65ffce');powerHUD(t);label('♥'.repeat(life),353,30,17,'#ff6787');
 if(boss){c.fillStyle='#fa4968';c.fillRect(45,64,300*boss.h/boss.maxHP,4);label(names[boss.k],195,57)}
 if(victory>0&&!trial){
+ const elapsed=2-victory;
  c.save();
- c.globalAlpha=Math.min(1,(3-victory)*6,victory*5);
- const glow=c.createRadialGradient(195,332,5,195,332,174);
- glow.addColorStop(0,'#041725ee');glow.addColorStop(1,'#04172500');
- c.fillStyle=glow;c.fillRect(0,150,390,360);
- label(names[defeatedBoss],195,286,17,'#edfaff');
- c.shadowColor='#23ffcb';c.shadowBlur=17;
- label('VICTORY',195,331,40,'#64ffde');
- c.shadowBlur=0;
- label('+'+points[defeatedBoss]+' '+tr('SCORE'),195,362,19,'#ffd577');
- for(let j=0;j<3;j++){
- c.fillStyle=victory>j?'#68fce3':'#254358';
- c.fillRect(148+j*33,382,28,3)
- }
+ c.globalAlpha=Math.max(0,Math.min(1,(elapsed-.12)*5,(1.65-elapsed)*2));
+ c.shadowColor='#061223';c.shadowBlur=5;
+ label('+'+points[defeatedBoss],bonusX,bonusY-18*elapsed,19,'#65ffce');
  c.restore()
 }else if(t<until)label(msg,195,320,22);if(paused)label(tr('PAUSED'),195,400,22)}
 let lastPaint=-Infinity;function loop(now){if(!run&&now-lastPaint<32){last=now;requestAnimationFrame(loop);return}lastPaint=now;if(!paused){if(run){let dt=Math.max(0,Math.min(.15,(now-last)/1000));while(dt>0&&run){const step=Math.min(dt,.016);tick(step);dt-=step}}draw(run?time:now/1000);if(ended)renderFinalScore(now)}last=now;requestAnimationFrame(loop)}
