@@ -305,14 +305,17 @@ function weekInfo(ms=Date.now()){
  const key=year+'-W'+String(number).padStart(2,'0'),keys=[key];
  if(new Date(mon+6*DAY).getUTCFullYear()!==year)keys.push((year+1)+'-W00');
  const next=mon+7*DAY;
- return {key,keys,end:next-(wall(next)-next)};
+ return {key,keys,start:mon-(wall(mon)-mon),end:next-(wall(next)-next)};
 }
 
+// Weekly rankings • calendar fallback
 let flushing=false,storageError=false,active41=null,flight41=null;
 try{active41=JSON.parse(localStorage.getItem('bpc41.active'))}catch{}
 function eligible41(){
  const a=active41;
- return a&&a.code===myCode&&a.key===weekInfo().key&&Date.now()>=a.start&&Date.now()<a.end?a:null
+ if(!a?.uid||a.code!==myCode)return null;
+ const w=weekInfo();
+ return {...a,...w,managed:a.key===w.key&&a.start===w.start&&a.end===w.end}
 }
 function syncLabel(){
  const a=eligible41();
@@ -952,7 +955,7 @@ setInterval(()=>{if(navigator.onLine&&!window.profile39)retryBoard();else if(!ov
 </script>
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, get, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, push, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const INSTANCE_URL="https://bpc-space-default-rtdb.europe-west1.firebasedatabase.app/";
 const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp({
@@ -1002,6 +1005,27 @@ window.profile39=async function(){
  profileUid40=uid;
  window.send41=async(a,item)=>{
  if(auth.currentUser?.uid!==a.uid||profileUid40!==a.uid)return false;
+ if(item.code!==myCode||weekInfo(item.endedAt).key!==a.key||weekInfo().key!==a.key)return false;
+ if(!a.managed){
+   const marker='bpc.weekBest.'+a.uid+'.'+a.key;
+   if(Number(localStorage.getItem(marker)??-1)>=item.score)return true;
+   const queueKey='bpc41.q.'+a.uid+'.'+a.key+'.'+item.endedAt;
+   const parent=ref(db,'scoresWeekly/'+a.key);
+   const row={code:item.code,score:item.score,country:item.country,week:a.key,ts:item.endedAt};
+   if(!item.rowId){
+     item.rowId=push(parent).key;
+     localStorage.setItem(queueKey,JSON.stringify(item));
+   }
+   if(!/^[-_a-zA-Z0-9]{20}$/.test(item.rowId))return false;
+   const target=ref(db,'scoresWeekly/'+a.key+'/'+item.rowId);
+   try{await set(target,row)}catch(err){
+     const saved=(await get(target)).val();
+     if(!saved||!Object.keys(row).every(k=>saved[k]===row[k]))throw err;
+   }
+   localStorage.setItem(marker,String(item.score));
+   return true
+ }
+ delete item.rowId;
  const dst=ref(db,'v41/best/'+a.key+'/'+a.uid);
  let best=(await get(dst)).val();
  if(!best||best.score<item.score){
@@ -1018,7 +1042,7 @@ window.profile39=async function(){
  {
  window.off41=onValue(ref(db,'v41/season'),snap=>{
  const season=snap.val();
- active41=season?.key?{...season,code:myCode,uid,country:getCountryCode()}:null;
+ active41={...(season||{}),code:myCode,uid,country:getCountryCode()};
  try{localStorage.setItem('bpc41.active',JSON.stringify(active41))}catch{}
  syncLabel();flushResults()
  },()=>{window.off41=null})
