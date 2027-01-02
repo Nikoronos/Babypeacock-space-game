@@ -135,6 +135,9 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 #bpc-list .ptsUnit{text-align:left;font-size:.89em}
 #bpc-list .li-medal{text-align:center}
 @container (max-width:255px){#bpc-list li{grid-template-columns:1.6em 1.35em minmax(0,1fr) 4.3em 1.35em 4.55em}#bpc-list .ptsUnit{display:none}}
+#medals span{display:flex;align-items:center;gap:1.5cqw;border:1px solid #354e69;background:#10223b;border-radius:3cqw;padding:2cqw}
+#medals b{font-size:4.4cqw;font-variant-numeric:tabular-nums}
+#sync39{font-size:3.2cqw}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
@@ -499,7 +502,7 @@ const fleet=[12,20,21,22,23],models=['BPC Mini','Emerald X','Blue Phantom','Red 
 function readPref(k){try{return localStorage.getItem('bpc16.'+k)}catch{return null}}
 function savePref(k,v){try{localStorage.setItem('bpc16.'+k,v)}catch{}}
 let chosen=Math.max(0,fleet.indexOf(+readPref('ship'))),focusShip=chosen,record=+readPref('best')||0;
-const opened=i=>i===0||$('#demo').checked;
+let owned39={};const opened=i=>i===0||owned39[fleet[i]]===true||$('#demo').checked;
 if(!opened(chosen))chosen=focusShip=0;
 shipId=fleet[chosen];audible=readPref('sound')!=='off';fx.checked=readPref('wave')!=='off';
 let menuBuffer,menuLoading,menuSource,interacted=false;
@@ -590,6 +593,14 @@ lex.practice=['Practice · No upload','Deneme · Skor gönderilmez','Essai · Au
 lex.pendingTest=['Test · Pending','Test · Gönderim bekliyor','Test · En attente','Teste · Pendente','Prueba · Pendiente'];
 lex.stageTest=['Test · Queue empty','Test · Bekleyen skor yok','Test · File vide','Teste · Fila vazia','Prueba · Cola vacía'];
 lex.saveError=['Save failed','Kayıt başarısız','Échec de sauvegarde','Erro ao salvar','Error al guardar'];
+Object.assign(lex,{
+ wallet:['Balance','Bakiye','Solde','Saldo','Saldo'],
+ waiting39:['Connecting…','Bağlanıyor…','Connexion…','Conectando…','Conectando…'],
+ offline39:['Offline','Çevrimdışı','Hors ligne','Sem conexão','Sin conexión'],
+ ok39:['Connected','Bağlandı','Connecté','Conectado','Conectado'],
+ fail39:['Profile unavailable','Profil yüklenemedi','Profil indisponible','Perfil indisponível','Perfil no disponible'],
+ conflict39:['Check player ID','Oyuncu kodunu kontrol et','Vérifiez le code','Verifique o código','Comprueba el código']
+});
 lex.player=['Player ID','Oyuncu kodu','ID joueur','ID do jogador','ID de jugador'];
 const flags=[
  '<rect width="60" height="40" fill="#193575"/><path d="M0 0L60 40M60 0L0 40" stroke="white" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#df2042" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="white" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#df2042" stroke-width="8"/>',
@@ -644,11 +655,24 @@ function cycleShip(d){showShip(focusShip+d);if(!$('#home').hidden&&opened(focusS
 $('#prev').onclick=()=>cycleShip(-1);$('#next').onclick=()=>cycleShip(1);
 function panel(t,msg){$('article').hidden=false;$('#title').textContent=t;$('#body').hidden=!msg;$('#body').innerHTML=msg||'';$('#opts').hidden=!!msg}
 $('#rank').onclick=()=>openResults(false);
+let state39='waiting39',wallet39=null;
+function display39(){
+ if(!$('#wallet39'))return;
+ const w=wallet39;
+ $('#wallet39').textContent=(w?w.balance:'—')+' BPC';
+ $('#sync39').textContent=tr(navigator.onLine?state39:'offline39');
+ $('#sync39').style.color=navigator.onLine&&state39==='ok39'?'#62ffdc':'#ffc678';
+ ['gold','silver','bronze'].forEach(k=>$('#'+k+'39').textContent=w?w[k]:'—')
+}
 $('#rewards').onclick=()=>{
  panel(tr('Rewards'),`<div id="pilot"><img alt=""><span><span class="caption">${tr('player')}</span><strong></strong></span></div>
- <div id="sample"><span class="caption">${tr('SAMPLE PROFILE')}</span><strong>450 BPC</strong><div id="medals"><span>🥇 1</span><span>🥈 2</span><span>🥉 3</span></div><p>${tr('Preview only. No points are earned or spent.')}</p></div>`);
- $('#pilot strong').textContent=myCode;$('#pilot img').src=art[shipId]?.toDataURL?.()||files[shipId]
+ <div id="sample"><span class="caption">${tr('wallet')}</span><strong id="wallet39"></strong><div id="medals"><span>🥇 <b id="gold39"></b></span><span>🥈 <b id="silver39"></b></span><span>🥉 <b id="bronze39"></b></span></div><p id="sync39" role="status"></p></div>`);
+ $('#pilot strong').textContent=myCode;$('#pilot img').src=art[shipId]?.toDataURL?.()||files[shipId];
+ display39();window.profile39?.()
 };
+addEventListener('offline',display39);
+addEventListener('online',()=>{display39();window.profile39?.()});
+setTimeout(()=>{if(!window.profile39){state39='fail39';display39()}},12000);
 $('#settings').onclick=()=>panel(tr('Settings'));$('#close').onclick=()=>$('article').hidden=true;
 function leaveFlight(){playArea.classList.remove('flight');run=paused=false;drag=null;pauseBtn.hidden=true;menu.hidden=false;garage(false);playMenuTrack()};
 const bolts={12:['#ff9e16',5,17,2],13:['#45f5ff',5,21,3],
@@ -917,9 +941,43 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12
 import { getDatabase, ref, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const INSTANCE_URL="https://bpc-space-default-rtdb.europe-west1.firebasedatabase.app/";
-const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp({databaseURL:INSTANCE_URL}); 
+const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp({
+ apiKey:'AIzaSyAm65sARsGDTVkqe6MXcb8OObug17SEFpY',
+ authDomain:'bpc-space.firebaseapp.com',databaseURL:INSTANCE_URL,
+ projectId:'bpc-space',storageBucket:'bpc-space.firebasestorage.app',
+ messagingSenderId:'954298087029',appId:'1:954298087029:web:3583f27fdd97d932de6a3c'
+}); 
 const db=getDatabase(app); window.db=db;
 
+let busy39=false;
+window.profile39=async function(){
+ if(busy39||!navigator.onLine)return;
+ busy39=true;
+ try{
+ const sdk='https://www.gstatic.com/firebasejs/10.12.2/';
+ const [{getAuth,signInAnonymously},{set}]=await Promise.all([import(sdk+'firebase-auth.js'),import(sdk+'firebase-database.js')]);
+ const auth=getAuth(app);await auth.authStateReady();
+ const user=auth.currentUser||(await signInAnonymously(auth)).user;
+ const uid=user.uid;
+ const codeRef=ref(db,'playersV2/'+uid+'/code');
+ const previous=(await get(codeRef)).val();
+ if((previous!=null&&previous!==myCode)||!/^BPC[0-9]{1,12}$/.test(myCode)){
+ state39='conflict39';wallet39=null;owned39={};return
+ }
+ if(previous==null)await set(codeRef,myCode);
+ const [r,h]=await Promise.all(['rewardsV2','shipsV2'].map(key=>get(ref(db,key+'/'+uid))));
+ if(auth.currentUser?.uid!==uid)throw Error('Account changed');
+ const w=r.val()||{};
+ const totals={};
+ for(const k of ['balance','gold','silver','bronze']){
+ const n=w[k]??0;if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid profile');totals[k]=n
+ }
+ wallet39=totals;owned39=h.val()||{};state39='ok39';
+ if(loaded&&!run)showShip(focusShip)
+ }catch(e){state39='fail39';console.warn('BPC profile',e.code||e.message)}
+ finally{busy39=false;display39()}
+};
+window.profile39();
 let boardRequest=0;
 function getFlagEmoji(c){if(!c)return"🏳️";const cp=c.toUpperCase().split('').map(char=>127397+char.charCodeAt());return String.fromCodePoint(...cp);}
 
