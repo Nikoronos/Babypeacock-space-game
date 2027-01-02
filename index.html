@@ -279,33 +279,78 @@ if(!musicReady&&audible){
 }
 playId=Math.floor(performance.now()+Math.random()*1e9);makeCode().catch(()=>{});shipId=fleet[focusShip];lava=[];shieldEnd=0;unlock();drag=null;
 gift=-1;volley=0;
-bird=null;nextBird=12;run=true;paused=false;trial=Number(mode.value);nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
+bird=null;nextBird=12;run=true;paused=false;trial=Number(mode.value);demoFlight=$('#demo').checked;nextGem=trial?3:9;score=time=inv=gate=fire=cycle=until=giftEnd=0;spawn=.5;nextRock=15;life=3;p={x:195,y:670,ox:195,oy:670};objects=[];shots=[];red=[];rings=[];bursts=[];boss=gem=null;
 menu.hidden=true;pauseBtn.hidden=false;pauseBtn.textContent='Ⅱ';last=performance.now();
 if(trial===7||trial===8)add(trial+5);if(trial===6){add(7,195,220);spawn=4;nextGem=Infinity}if(trial===1)add(1,100,100);victory=0;if(trial>=2&&trial<=4)add(7+trial);
 }
-// Unranked build. Only a separately configured test receiver may acknowledge these records.
-let flushing=false;
+// Keep the original first-Monday numbering. A week belongs to its Monday.
+const london=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const DAY=86400000;
+function wall(ms){
+ const f={};for(const part of london.formatToParts(ms))if(part.type!=='literal')f[part.type]=Number(part.value);
+ return Date.UTC(f.year,f.month-1,f.day,f.hour,f.minute,f.second);
+}
+function weekInfo(ms=Date.now()){
+ const local=wall(ms),mon=Math.floor(local/DAY)*DAY-((new Date(local).getUTCDay()+6)%7)*DAY;
+ const year=new Date(mon).getUTCFullYear(),number=Math.floor((mon-Date.UTC(year,0,1))/(7*DAY))+1;
+ const key=year+'-W'+String(number).padStart(2,'0'),keys=[key];
+ if(new Date(mon+6*DAY).getUTCFullYear()!==year)keys.push((year+1)+'-W00');
+ const next=mon+7*DAY;
+ return {key,keys,end:next-(wall(next)-next)};
+}
+
+// Configure only a dedicated Firebase test project with anonymous authentication.
+const stageConfig=null;
+const prefix36='bpc36.queue.';
+let demoFlight=false,flushing=false,stageSession,storageError=false;
+function pending36(){
+ return Object.keys(localStorage).filter(k=>k.startsWith(prefix36+myCode+'.'))
+}
+function syncLabel(){
+ const note=$('#note');let n=0;
+ try{n=pending36().length}catch{storageError=true}
+ const key=storageError?'saveError':(trial||demoFlight)&&ended?'practice':!stageConfig?'localTest':n?'pendingTest':'stageTest';
+ note.textContent=tr(key)+(n&&!storageError&&key!=='practice'?' · '+n:'')
+}
+async function connectStage(){
+ const cfg=stageConfig;
+ if(!cfg||!/^bpc-test-[a-z0-9-]+$/.test(cfg.projectId))throw Error('Test project required');
+ const host=new URL(cfg.databaseURL);
+ if(host.protocol!=='https:'||!host.hostname.startsWith(cfg.projectId+'-default-rtdb.')||!/^bpc-test-[a-z0-9-]+-default-rtdb(\.[a-z0-9-]+\.firebasedatabase\.app|\.firebaseio\.com)$/.test(host.hostname))throw Error('Test database required');
+ const sdk='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+ const [app,auth,db]=await Promise.all(['app','auth','database'].map(k=>import(sdk+k+'.js')));
+ const instance=app.getApps().find(a=>a.name==='bpc-stage')||app.initializeApp(cfg,'bpc-stage');
+ const session=auth.getAuth(instance);await session.authStateReady();
+ const user=session.currentUser||(await auth.signInAnonymously(session)).user;
+ return {uid:user.uid,send:item=>db.set(db.ref(db.getDatabase(instance),'v36Tests/'+user.uid+'/'+item.week+'/'+item.id),item)}
+}
 function queueResult(){
- const endedAt=Date.now(),id=myCode+'-'+endedAt+'-'+playId;
- try{localStorage.setItem('bpc33.pending.'+id,JSON.stringify({id,endedAt,score,code:myCode,shipId,ranked:false,offline:!navigator.onLine}))}
- catch(e){console.warn('Score storage unavailable',e)}
+ const endedAt=Date.now(),id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+ const item={id,endedAt,week:weekInfo(endedAt).key,code:myCode,score,shipId,offline:!navigator.onLine,ranked:false};
+ try{localStorage.setItem(prefix36+myCode+'.'+id,JSON.stringify(item))}
+ catch{storageError=true}
  flushResults()
 }
 async function flushResults(){
- if(flushing||!navigator.onLine||typeof window.bpcTestReceiver!=='function')return;
+ if(flushing||!navigator.onLine||!stageConfig)return;
  flushing=true;
  try{
- for(const key of Object.keys(localStorage).filter(k=>k.startsWith('bpc33.pending.'))){
+ for(const key of pending36()){
  const item=JSON.parse(localStorage.getItem(key));
- if(item&&item.code===myCode&&item.ranked===false&&await window.bpcTestReceiver(item)===item.id)localStorage.removeItem(key)
+ if(!item||item.code!==myCode||item.ranked!==false||item.week!==weekInfo(item.endedAt).key||key!==prefix36+myCode+'.'+item.id)continue;
+ const client=await(stageSession??=connectStage());
+ if(item.uid&&item.uid!==client.uid)continue;
+ item.uid=client.uid;localStorage.setItem(key,JSON.stringify(item));
+ await client.send(item);localStorage.removeItem(key)
  }
- }catch(e){console.warn('Sync pending',e)}finally{flushing=false}
+ }catch(e){stageSession=null;console.warn('Test sync pending',e)}
+ finally{flushing=false;syncLabel()}
 }
 addEventListener('online',flushResults);addEventListener('load',flushResults);setInterval(flushResults,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./bpc-sw.js').catch(console.warn);
 function finish(reason){playArea.classList.remove('flight');
  if(!run)return;
- if(!trial&&score>0)queueResult();
+ if(!trial&&!demoFlight)queueResult();
  if(!trial&&score>record){record=score;savePref('best',score);$('#best').textContent='BEST  '+score}
  drag=null;run=false;pauseBtn.hidden=true;
  const result=$('#endTitle');
@@ -537,6 +582,11 @@ while(walk.nextNode()){
 lex['Test complete']=['Test complete','Test tamamlandı','Test terminé','Teste concluído','Prueba completada'];
 lex.resumeFlight=['Resume','Devam Et','Reprendre','Continuar','Continuar'];
 lex.loseFlight=['Your current score will be lost.','Bu uçuşun skoru kaydedilmeyecek.','Le score de ce vol sera perdu.','A pontuação deste voo será perdida.','Perderás los puntos de esta partida.'];
+lex.localTest=['Test · Saved locally','Test · Cihazda kayıtlı','Test · Enregistré ici','Teste · Salvo no aparelho','Prueba · Guardado local'];
+lex.practice=['Practice · No upload','Deneme · Skor gönderilmez','Essai · Aucun envoi','Treino · Sem envio','Práctica · Sin envío'];
+lex.pendingTest=['Test · Pending','Test · Gönderim bekliyor','Test · En attente','Teste · Pendente','Prueba · Pendiente'];
+lex.stageTest=['Test · Queue empty','Test · Bekleyen skor yok','Test · File vide','Teste · Fila vazia','Prueba · Cola vacía'];
+lex.saveError=['Save failed','Kayıt başarısız','Échec de sauvegarde','Erro ao salvar','Error al guardar'];
 lex.player=['Player ID','Oyuncu kodu','ID joueur','ID do jogador','ID de jugador'];
 const flags=[
  '<rect width="60" height="40" fill="#193575"/><path d="M0 0L60 40M60 0L0 40" stroke="white" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#df2042" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="white" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#df2042" stroke-width="8"/>',
@@ -835,7 +885,7 @@ function closeResults(){
 $('#restart').onclick=start;
 $('#mainMenu').onclick=()=>{closeResults();menu.hidden=false;garage(false);playMenuTrack()};
 async function openResults(afterFlight){
- ended=afterFlight;menu.hidden=true;over.classList.toggle('board',!ended);over.hidden=false;over.scrollTop=0;
+ ended=afterFlight;syncLabel();menu.hidden=true;over.classList.toggle('board',!ended);over.hidden=false;over.scrollTop=0;
  mondayBox.style.display='none';$('#bpc-top10').style.display='block';
  if(ended&&audible){theme.volume=1;theme.currentTime=0;theme.play().catch(()=>{})}
  const ol=$('#bpc-list');ol.textContent=tr('Loading…');
@@ -857,24 +907,9 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12
 import { getDatabase, ref, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const INSTANCE_URL="https://bpc-space-default-rtdb.europe-west1.firebasedatabase.app/";
-const app=getApps().length?getApps()[0]:initializeApp({databaseURL:INSTANCE_URL}); 
+const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp({databaseURL:INSTANCE_URL}); 
 const db=getDatabase(app); window.db=db;
 
-// Keep the original first-Monday numbering. A week belongs to its Monday.
-const london=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-const DAY=86400000;
-function wall(ms){
- const f={};for(const part of london.formatToParts(ms))if(part.type!=='literal')f[part.type]=Number(part.value);
- return Date.UTC(f.year,f.month-1,f.day,f.hour,f.minute,f.second);
-}
-function weekInfo(ms=Date.now()){
- const local=wall(ms),mon=Math.floor(local/DAY)*DAY-((new Date(local).getUTCDay()+6)%7)*DAY;
- const year=new Date(mon).getUTCFullYear(),number=Math.floor((mon-Date.UTC(year,0,1))/(7*DAY))+1;
- const key=year+'-W'+String(number).padStart(2,'0'),keys=[key];
- if(new Date(mon+6*DAY).getUTCFullYear()!==year)keys.push((year+1)+'-W00');
- const next=mon+7*DAY;
- return {key,keys,end:next-(wall(next)-next)};
-}
 let boardRequest=0;
 function getFlagEmoji(c){if(!c)return"🏳️";const cp=c.toUpperCase().split('').map(char=>127397+char.charCodeAt());return String.fromCodePoint(...cp);}
 
@@ -908,7 +943,7 @@ async function getWeeklyTop10(keys){
   const snapshots=await Promise.all(keys.map(key=>get(ref(db,'scoresWeekly/'+key))));
   for(const snap of snapshots)snap.forEach(ch=>{
     const v=ch.val();
-    if(!v||typeof v.code!=='string'||!Number.isFinite(v.score))return;
+    if(!v||typeof v.code!=='string'||!Number.isSafeInteger(v.score)||v.score<0)return;
     if(!bestByCode[v.code]||v.score>bestByCode[v.code].score)bestByCode[v.code]=v;
   });
   return Object.values(bestByCode)
@@ -960,7 +995,7 @@ async function showWeeklyPanel(){
           const flag = getFlagEmoji(/^[a-z]{2}$/i.test(it.country)?it.country:'');
           const code=document.createElement('span');code.textContent=it.code;
           const medal = medals[i] || "";
-          const reward=[100,75,50][i]??(i<5?30:i<10?20:10); 
+          const reward=it.score===0?1:([100,75,50][i]??(i<5?30:i<10?20:10)); 
           
           /* --- HİZALAMA DÜZELTİLDİ: Madalya en sona alındı --- */
           return `<li class="${mine?'me':''}">
