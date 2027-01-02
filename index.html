@@ -127,6 +127,14 @@ article h2{font-size:7.6cqw;letter-spacing:-.3cqw}
 #breakPanel button:first-of-type{background:linear-gradient(110deg,#6bffda,#50dcff);color:#071d31;border:0}
 #breakPanel button:active{transform:scale(.98)}
 #breakPanel button:focus-visible{outline:2px solid white;outline-offset:2px}
+#bpc-list{container-type:inline-size}
+#bpc-list li{display:grid;grid-template-columns:1.6em 1.35em minmax(0,1fr) 4.65em 2.45em 1.4em 4.55em;gap:.23em;font-size:clamp(10px,3.95cqw,14px);font-variant-numeric:tabular-nums;white-space:nowrap;align-items:center;padding-block:4px}
+#bpc-list .rank-num,#bpc-list .li-medal,#bpc-list .bpcReward{margin:0;width:auto;min-width:0;font-size:inherit}
+#bpc-list .pilotCode{overflow:hidden;text-overflow:ellipsis;text-align:left}
+#bpc-list .ptsValue{text-align:right}
+#bpc-list .ptsUnit{text-align:left;font-size:.89em}
+#bpc-list .li-medal{text-align:center}
+@container (max-width:255px){#bpc-list li{grid-template-columns:1.6em 1.35em minmax(0,1fr) 4.3em 1.35em 4.55em}#bpc-list .ptsUnit{display:none}}
 </style><main><canvas width=780 height=1560></canvas><button id=pause hidden>Ⅱ</button><section>
 <header><b>◈ BPC　/　19</b><span id=best></span></header>
 <h1>BPC <em>SPACE</em></h1>
@@ -336,7 +344,15 @@ pauseBtn.onclick=toggle;go.onclick=start;document.onvisibilitychange=()=>{if(doc
 let drag;cv.onpointerdown=e=>{if(drag||!run||paused||e.button!==0)return;drag=e;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)drag=null};
 window.addEventListener('blur',()=>{drag=null});
 cv.onpointermove=e=>{if(!drag||drag.pointerId!==e.pointerId||!run||paused)return;let f=390/cv.clientWidth;p.x=Math.max(20,Math.min(370,p.x+(e.clientX-drag.clientX)*f));p.y=Math.max(85,Math.min(750,p.y+(e.clientY-drag.clientY)*780/cv.clientHeight));drag=e};
-function hit(){if(!run||inv>0||time<shieldEnd)return;inv=1.6;blast(0);if(life===5)nextBird=time+12;if(--life<=0)finish('Game Over')}
+let finalBurst=null;
+function hit(enemy=null){
+ if(!run||inv>0||time<shieldEnd)return;
+ inv=1.6;
+ if(enemy){
+   kill(enemy);
+   if(life===1)finalBurst={...enemy,start:performance.now()};
+ }else blast(0);
+ if(life===5)nextBird=time+12;if(--life<=0)finish('Game Over')}
 const dist=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);
 function blast(k,skin){
  if(k>=9&&k<=13&&samples['boss-explosion'])return sound('boss-explosion');
@@ -397,7 +413,12 @@ if(k===13){
 }
 for(let i=0;i<n;i++){let u=angle+(i-(n-1)/2)*spacing;red.push({style:a.skin??k,x:a.x,y:a.y,vx:speed*Math.sin(u),vy:speed*Math.cos(u)})}}
 if(a.y>820)a.dead=true;
-if(dist(a,p)<a.r+9 && (time>=shieldEnd || (k>=5 && k<=8))){hit();if(!run)return;if(!b)a.dead=true}
+if(dist(a,p)<a.r+9){
+ if(k<5)hit(a);
+ else if(b)hit();
+ else{hit();a.dead=true}
+ if(!run)return
+}
 }
 for(let s of shots){advance(s,d);for(let a of objects)if(!a.dead&&!(a===boss&&a.age<1.4)&&dist(s,a)<a.r+(a.k<5?6:3)){s.y=-100;impact(s,a);break}}
 for(let s of red){let x=s.x-p.ox,y=s.y-p.oy;s.y+=s.vy*ed;s.x+=s.vx*ed;if(time<shieldEnd&&dist(s,p)<39||crossed(x,y,s.x-p.x,s.y-p.y)){hit();if(!run)return;s.y=900}}
@@ -744,7 +765,13 @@ function powerHUD(t){
 function draw(t){
 c.fillStyle='#030613';c.fillRect(0,0,390,780);backdrop(t);
 for(let [x,y,r] of stars){c.fillStyle='#adcfff99';c.fillRect(x,(y+t*r*17)%780,r*.65,r*.65)}
-if(!run)return;
+if(!run){
+ if(ended&&finalBurst){
+ const age=(performance.now()-finalBurst.start)/1000;
+ if(age<.57)boom({...finalBurst,t:age});else finalBurst=null
+ }
+ return
+}
 if(trial===5){
  const wi=Math.floor(t/5.5)%5;label(tr(worldNames[wi]+' planet')+'  ·  '+(wi+1)+'/5',195,65);jewel(154,545,t);drawBird(236,545);const i=Math.floor(t/2.5),id=preview[i];label(tr(tags[i]),195,235,20);
  if(t%2.5<1.15){if(id>=16)drawDrone({skin:id,x:195,y:390,age:t});else sprite(extraBossArt[id]??id,195,390,id>=9?135:66)}
@@ -802,7 +829,7 @@ function renderFinalScore(t){
 const over=$('#gameOver'),theme=new Audio('space_chords.mp3');
 let ended=false,musicReady=false;
 function closeResults(){
- ended=false;over.hidden=true;theme.pause();theme.currentTime=0;
+ finalBurst=null;ended=false;over.hidden=true;theme.pause();theme.currentTime=0;
  clearInterval(window.bpcTimer);
 }
 $('#restart').onclick=start;
@@ -937,10 +964,9 @@ async function showWeeklyPanel(){
           
           /* --- HİZALAMA DÜZELTİLDİ: Madalya en sona alındı --- */
           return `<li class="${mine?'me':''}">
-            <div class="li-info">
-              <span class="rank-num">${i+1}.</span>
-              ${flag} ${code.innerHTML} → ${it.score} ${tr("pts")}
-            </div>
+            <span class="rank-num">${i+1}.</span><span>${flag}</span>
+            <span class="pilotCode">${code.innerHTML}</span>
+            <span class="ptsValue">${it.score}</span><span class="ptsUnit">${tr("pts")}</span>
             <div class="li-medal">${medal}</div><span class="bpcReward">${reward} BPC</span>
           </li>`;
         }).join("")
